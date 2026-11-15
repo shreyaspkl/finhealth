@@ -35,8 +35,29 @@ $sw = $sw -replace "const CACHE = '[^']*';", "const CACHE = 'finhealth-$buildId'
 Set-Content -Path $swPath -Value $sw -NoNewline
 Write-Host "Service worker cache: finhealth-$buildId"
 
+# Flutter ships CanvasKit for every renderer (dart2js, wasm, WebGPU, paragraph)
+# plus symbol maps. A JS build only loads canvaskit/canvaskit.js + .wasm, and
+# the rest is ~30 MB that phones ended up downloading on first visit.
+Get-ChildItem (Join-Path $web 'canvaskit') -Directory -ErrorAction SilentlyContinue |
+  Remove-Item -Recurse -Force
+Get-ChildItem (Join-Path $web 'canvaskit') -File -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -ne 'canvaskit.js' -and $_.Name -ne 'canvaskit.wasm' } |
+  Remove-Item -Force
+Get-ChildItem $web -Recurse -File -Include '*.symbols', '*.map' -ErrorAction SilentlyContinue |
+  Remove-Item -Force
+
+# Precache every asset the app needs, but not the 1.35 MB license dump or debug
+# maps. Assets fetched before the worker takes control are not cached by the
+# fetch handler, so a shell-only precache would break the offline guarantee.
 $files = Get-ChildItem $web -Recurse -File -Force |
-  Where-Object { $_.Name -ne 'precache-manifest.json' -and $_.Name -ne 'precache_manifest.json' -and $_.Name -ne 'flutter_service_worker.js' } |
+  Where-Object {
+    $_.Name -ne 'precache-manifest.json' -and
+    $_.Name -ne 'precache_manifest.json' -and
+    $_.Name -ne 'service_worker.js' -and
+    $_.Name -ne 'NOTICES' -and
+    $_.Extension -ne '.symbols' -and
+    $_.Extension -ne '.map'
+  } |
   ForEach-Object {
     $_.FullName.Substring($web.Length + 1).Replace('\', '/')
   } |
@@ -45,6 +66,23 @@ $files = Get-ChildItem $web -Recurse -File -Force |
 $urls = @('./') + @($files | ForEach-Object { "./$_" })
 $urls = $urls | Select-Object -Unique
 $manifest = $urls | ConvertTo-Json
-Set-Content -Path (Join-Path $web 'precache-manifest.json') -Value $manifest -Encoding UTF8
+$manifestPath = Join-Path $web 'precache-manifest.json'
+[System.IO.File]::WriteAllText($manifestPath, $manifest, (New-Object System.Text.UTF8Encoding($false)))
 
-Write-Host "Prepared $($urls.Count) precache entries." -ForegroundColor Green
+# Cache-first needs a per-build cache name, otherwise a deploy keeps serving the
+# previous main.dart.js forever. The id must cover the precache list too: if it
+# only hashed the bundle, a deploy that changes assets would leave the old
+# worker (and its old cache) in place because the worker bytes never changed.
+$mainJs = Join-Path $web 'main.dart.js'
+$buildId = (Get-FileHash $mainJs -Algorithm SHA256).Hash.Substring(0, 8).ToLowerInvariant()
+$manifestId = (Get-FileHash $manifestPath -Algorithm SHA256).Hash.Substring(0, 8).ToLowerInvariant()
+$swPath = Join-Path $web 'service_worker.js'
+$sw = Get-Content $swPath -Raw
+$sw = $sw -replace "const CACHE = '[^']*';", "const CACHE = 'finhealth-$buildId-$manifestId';"
+Set-Content -Path $swPath -Value $sw -NoNewline
+Write-Host "Service worker cache: finhealth-$buildId-$manifestId"
+
+$totalMb = [math]::Round((Get-ChildItem $web -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 2)
+Write-Host "Prepared $($urls.Count) precache entries. Publish size: $totalMb MB" -ForegroundColor Green
+
+

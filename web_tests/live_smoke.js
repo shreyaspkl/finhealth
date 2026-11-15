@@ -89,7 +89,7 @@ const check = (name, ok, detail) => {
       };
     });
     check('service worker scope matches', sw.scope === BASE, sw.scope);
-    check('offline cache created', /^finhealth-[0-9a-f]{8}$/.test(sw.caches[0] ?? ''), sw.caches.join(','));
+    check('offline cache created', /^finhealth-[0-9a-f]{8}-[0-9a-f]{8}$/.test(sw.caches[0] ?? ''), sw.caches.join(','));
 
     await context.setOffline(true);
     await page.reload({ waitUntil: 'domcontentloaded' }).catch(() => {});
@@ -110,3 +110,4 @@ const check = (name, ok, detail) => {
   console.log(JSON.stringify(report, null, 2));
   process.exit(1);
 });
+

@@ -116,7 +116,7 @@ async function launch() {
   });
   check('service worker scope matches the deploy path', sw.scope === BASE, sw.scope);
   check('service worker controls the page', sw.controlled);
-  check('offline cache present', /^finhealth-[0-9a-f]{8}$/.test(sw.caches[0] ?? ''), sw.caches.join(','));
+  check('offline cache present', /^finhealth-[0-9a-f]{8}-[0-9a-f]{8}$/.test(sw.caches[0] ?? ''), sw.caches.join(','));
 
   // Offline reload.
   await context.setOffline(true);
@@ -161,4 +161,5 @@ async function launch() {
   } catch (_) {}
   process.exit(1);
 });
+
 
