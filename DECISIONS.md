@@ -1,0 +1,24 @@
+# Decisions
+
+Running log of choices and trade-offs for the FinHealth MVP.
+
+## Environment
+
+- **Flutter SDK installed at `D:\dev\flutter`.** The machine's C: drive had ~18 GB free, so the SDK, Android SDK (`D:\Android\Sdk`), AVDs (`D:\Android\avd`) and the pub cache (`D:\dev\pub-cache`) live on D:.
+- **Android API 35 (Google APIs, x86_64)** system image, Pixel 7 AVD named `finhealth_pixel`. The CPU is an AMD Ryzen 7 4800H (x86_64) and Hyper-V/WHPX is enabled, so an x86_64 image with hardware acceleration is used.
+- **Project location: `D:\projects\finhealth`.** Kept off C: for the same disk-space reason.
+
+## Application
+
+- **Money is stored as `double`** (SQLite `REAL`) and rounded only for display. Integer paise would be stricter and avoids binary floating-point drift; that is the right migration for a later round, but overkill for a manual-entry MVP.
+- **`type` is derived from the category**, not chosen independently by the user. The column is still written so the schema matches the spec and raw SQL totals stay simple. This makes an asset/liability category mix-up impossible.
+- **Totals are computed twice, deliberately:** SQL `SUM` for the daily snapshot (one source of truth for the chart) and in Dart from the loaded entry list for the dashboard cards. They use the same rule (`type = 'asset'` vs `'liability'`), so they agree; this avoids extra DB round-trips on every rebuild.
+- **Snapshots are written inside the same SQLite transaction as the entry change.** A create/update/delete and today's snapshot either both commit or neither does.
+- **Theme preference is stored in a small text file** next to the database (`finhealth_theme.txt`). This avoids adding `shared_preferences` and avoids a third SQLite table. The spec's data model stays at two tables.
+- **JSON export copies to the clipboard** rather than writing a file. The spec allows either. A clipboard export is actually usable on an unrooted phone/emulator (an app-private file path is not reachable without `adb`).
+- **`fl_chart`, `intl`, `uuid` used exactly as specified.** `sqflite_common_ffi` is a **dev dependency only**, so repository tests can run on the desktop Dart VM with an in-memory SQLite database instead of requiring the emulator.
+- **Display precision:** headline and card amounts are shown as whole rupees with Indian grouping; the form keeps up to two decimals while typing. Values are rounded to 2 decimals before display. This is the convention Indian finance apps use and keeps dashboards readable.
+- **No router package:** three tabs use an `IndexedStack` behind a Material 3 `NavigationBar`; the form is a pushed route. State is preserved across tab switches.
+- **App version is a constant** (`1.0.0+1`) matching `pubspec.yaml`, shown in Settings. Reading it at runtime would require `package_info_plus` for one label; not worth a dependency in the MVP.
+- **Debug-only sample data** is gated with `kDebugMode`, so release builds cannot seed fake financial data.
+- **No network permission in the release manifest.** Flutter's generated `debug`/`profile` manifests contain `INTERNET` for the Dart VM service / hot reload; the main manifest does not, and the app makes no network calls.
