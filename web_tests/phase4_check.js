@@ -100,7 +100,7 @@ async function launch() {
   const downloadPromise = page.waitForEvent('download', { timeout: 15000 });
   await page.mouse.click(195, 275);
   const download = await downloadPromise;
-  const backupPath = path.join(OUT, 'phase4-backup.json');
+  const backupPath = path.join(os.tmpdir(), 'finhealth-phase4-backup.json');
   await download.saveAs(backupPath);
   const backup = JSON.parse(fs.readFileSync(backupPath, 'utf8'));
   check('export contains the entry', backup.entries.length === 1 && backup.app === 'finhealth', `${backup.entries.length} entries`);
@@ -161,3 +161,4 @@ async function launch() {
   } catch (_) {}
   process.exit(1);
 });
+
