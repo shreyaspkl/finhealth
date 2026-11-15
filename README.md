@@ -5,7 +5,8 @@ Android. Enter what you own and what you owe; FinHealth shows your net worth,
 asset allocation, and a trend built from one snapshot per day.
 
 No account, no backend, no analytics, no network calls. Financial data stays in
-an app-private SQLite database on the device.
+an app-private SQLite database on the device. Android's OS-level auto-backup and
+device-transfer of app data are disabled (`allowBackup="false"`).
 
 ## What is in this MVP
 
@@ -119,6 +120,18 @@ test/                       # formatters, net-worth maths, repository CRUD
 screenshots/                # verified emulator captures
 DECISIONS.md                # running log of trade-offs
 ```
+
+## Architecture
+
+The full layered architecture and read/write data flow are in
+[`docs/architecture.png`](docs/architecture.png) (source:
+[`docs/architecture.html`](docs/architecture.html)). In short:
+
+- Flutter widgets → Riverpod providers → repositories → SQLite.
+- `entries` is the source of truth for current holdings; `snapshots` stores one
+  net-worth point per day for the trend.
+- Every entry mutation writes the entry **and** today's snapshot in one SQLite
+  transaction.
 
 ## Data model
 

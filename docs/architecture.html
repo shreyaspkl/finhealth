@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FinHealth Architecture &amp; Data Flow</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #f4f7f6;
+    color: #10201c;
+    font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .page {
+    width: 1800px;
+    height: 1520px;
+    padding: 44px 54px 38px;
+    display: flex;
+    flex-direction: column;
+  }
+  header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; }
+  h1 { margin: 0; font-size: 38px; letter-spacing: -1.1px; }
+  .sub { margin-top: 6px; color: #5c6f69; font-size: 17px; }
+  .badge {
+    background: #0f6b5c; color: #fff; border-radius: 999px;
+    padding: 9px 18px; font-size: 14px; font-weight: 600; letter-spacing: .2px;
+  }
+  .main { display: flex; gap: 22px; flex: 1; min-height: 0; }
+  .stack { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+  .side { width: 420px; display: flex; flex-direction: column; gap: 14px; }
+  .layer {
+    background: #fff; border: 1px solid #d7e2de; border-radius: 16px;
+    padding: 13px 16px 15px;
+  }
+  .layer-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 9px; }
+  .layer-title { font-size: 16px; font-weight: 700; }
+  .layer-note { font-size: 12px; color: #6a7c76; }
+  .boxes { display: flex; gap: 10px; }
+  .box {
+    flex: 1; background: #f0f6f4; border: 1px solid #e0ebe8;
+    border-radius: 10px; padding: 9px 11px; min-height: 50px;
+  }
+  .box b { display: block; font-size: 14px; margin-bottom: 2px; }
+  .box span { font-size: 12px; color: #5c6f69; line-height: 1.25; }
+  .box.accent { background: #e7f3ef; border-color: #cfe6df; }
+  .box.data { background: #f4f1e8; border-color: #e8e1cf; }
+  .box.store { background: #eef2fb; border-color: #dbe3f5; }
+  .arrow {
+    text-align: center; color: #6f857e; font-size: 13px;
+    line-height: 1; height: 20px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+  .arrow b { font-size: 16px; color: #0f6b5c; }
+  .side-card {
+    background: #fff; border: 1px solid #d7e2de; border-radius: 16px; padding: 16px 18px;
+  }
+  .side-card h3 { margin: 0 0 10px; font-size: 16px; }
+  .path {
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 12px;
+    background: #0f1f1b; color: #d7efe7; border-radius: 8px; padding: 9px 10px;
+    line-height: 1.5; word-break: break-all; margin-bottom: 10px;
+  }
+  .file { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; border-bottom: 1px dashed #e2e9e6; }
+  .file:last-child { border-bottom: 0; }
+  .file code { font-family: Consolas, monospace; font-size: 12px; }
+  .file span { color: #6a7c76; white-space: nowrap; }
+  .muted { color: #5c6f69; font-size: 13px; line-height: 1.45; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; }
+  .ok { background: #e3f4ec; color: #0d6b4f; }
+  .warn { background: #fdf1d8; color: #7a5300; }
+  .flow {
+    margin-top: 14px; background: #fff; border: 1px solid #d7e2de; border-radius: 16px; padding: 14px 16px;
+  }
+  .flow h3 { margin: 0 0 10px; font-size: 15px; }
+  .flow-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; }
+  .step {
+    flex: 1; background: #f0f6f4; border: 1px solid #dfeae7; border-radius: 9px;
+    padding: 8px 9px; font-size: 12px; line-height: 1.25; min-height: 44px;
+  }
+  .step b { display: block; font-size: 12px; }
+  .step span { color: #5c6f69; }
+  .step.tx { background: #e7f3ef; border-color: #c9e3dc; }
+  .chev { color: #0f6b5c; font-size: 18px; font-weight: 700; }
+  .schema {
+    font-family: Consolas, "Cascadia Mono", monospace; font-size: 11px; line-height: 1.55;
+    color: #344a44; background: #f7faf9; border: 1px solid #e2ebe8; border-radius: 8px; padding: 8px 10px;
+    margin-top: 8px;
+  }
+  .foot { margin-top: 10px; display: flex; justify-content: space-between; color: #6a7c76; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>FinHealth — architecture &amp; local data flow</h1>
+      <div class="sub">Flutter 3.50 · Dart 3.14 · Riverpod 3.5 · sqflite/SQLite · Material 3 · Android 15</div>
+    </div>
+    <div class="badge">com.shreyas.finhealth · offline-only</div>
+  </header>
+
+  <div class="main">
+    <div class="stack">
+      <div class="layer">
+        <div class="layer-head"><div class="layer-title">1 · Presentation (Flutter widgets)</div><div class="layer-note">src/lib/features</div></div>
+        <div class="boxes">
+          <div class="box accent"><b>AppShell</b><span>NavigationBar + IndexedStack (Home / Holdings / Settings)</span></div>
+          <div class="box"><b>Home</b><span>hero, stat cards, fl_chart line + donut</span></div>
+          <div class="box"><b>Holdings</b><span>grouped rows, subtotals, swipe + undo</span></div>
+          <div class="box"><b>Entry form</b><span>validation, live INR grouping</span></div>
+          <div class="box"><b>Settings</b><span>theme, export, delete, version</span></div>
+        </div>
+      </div>
+      <div class="arrow"><b>↕</b> watch state / call notifier methods</div>
+
+      <div class="layer">
+        <div class="layer-head"><div class="layer-title">2 · Application state (Riverpod)</div><div class="layer-note">src/lib/state/providers.dart</div></div>
+        <div class="boxes">
+          <div class="box accent"><b>entriesProvider</b><span>AsyncNotifier&lt;List&lt;Entry&gt;&gt;: add / update / delete / restore</span></div>
+          <div class="box accent"><b>snapshotsProvider</b><span>AsyncNotifier&lt;List&lt;Snapshot&gt;&gt;</span></div>
+          <div class="box"><b>summary + allocation</b><span>derived Providers: totals &amp; group shares</span></div>
+          <div class="box"><b>themeModeProvider</b><span>AsyncNotifier&lt;ThemeMode&gt;, persisted</span></div>
+        </div>
+      </div>
+      <div class="arrow"><b>↕</b> domain objects; repo calls</div>
+
+      <div class="layer">
+        <div class="layer-head"><div class="layer-title">3 · Domain (pure Dart, no Flutter)</div><div class="layer-note">src/lib/domain + core</div></div>
+        <div class="boxes">
+          <div class="box"><b>Entry</b><span>id, name, category, type, current, invested, notes, timestamps</span></div>
+          <div class="box"><b>Snapshot</b><span>date (yyyy-MM-dd), assets, liabilities, net worth</span></div>
+          <div class="box"><b>NetWorthSummary</b><span>assets − liabilities; gain / percentage</span></div>
+          <div class="box"><b>Category / Group</b><span>enum, icon, colour, asset vs liability</span></div>
+          <div class="box"><b>Formatters</b><span>en_IN grouping, lakh/crore, parsing</span></div>
+        </div>
+      </div>
+      <div class="arrow"><b>↕</b> map rows ↔ models</div>
+
+      <div class="layer">
+        <div class="layer-head"><div class="layer-title">4 · Data access (repositories)</div><div class="layer-note">src/lib/data</div></div>
+        <div class="boxes">
+          <div class="box data"><b>EntryRepository</b><span>CRUD + transaction with snapshot refresh</span></div>
+          <div class="box data"><b>SnapshotRepository</b><span>SQL SUM + UPSERT today's snapshot</span></div>
+          <div class="box data"><b>SettingsStore</b><span>theme text file next to DB</span></div>
+          <div class="box data"><b>SampleData</b><span>debug-only 10 entries + 27 weekly snapshots</span></div>
+          <div class="box data"><b>database.dart</b><span>open DB, v1 schema, onCreate</span></div>
+        </div>
+      </div>
+      <div class="arrow"><b>↕</b> SQL / transactions (sqflite)</div>
+
+      <div class="layer">
+        <div class="layer-head"><div class="layer-title">5 · Device storage (app-private sandbox)</div><div class="layer-note">Android UID u0_a209</div></div>
+        <div class="boxes">
+          <div class="box store"><b>finhealth.db</b><span>SQLite · entries + snapshots · ~28 KB demo</span></div>
+          <div class="box store"><b>finhealth.db-journal</b><span>rollback journal while a transaction is open</span></div>
+          <div class="box store"><b>finhealth_theme.txt</b><span>system / light / dark</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="side-card">
+        <h3>Where the data lives</h3>
+        <div class="path">/data/data/com.shreyas.finhealth/<br>├─ databases/<br>│  ├─ finhealth.db<br>│  ├─ finhealth.db-journal<br>│  └─ finhealth_theme.txt<br>├─ files/<br>└─ cache/</div>
+        <div class="file"><code>finhealth.db</code><span>owner u0_a209 · 0600</span></div>
+        <div class="file"><code>finhealth_theme.txt</code><span>0600</span></div>
+        <div class="file"><code>release APK</code><span class="pill ok">no INTERNET</span></div>
+        <p class="muted" style="margin-bottom:0">One installation = one local profile. There is no server, no login, no cloud sync and no analytics. Another Android user gets a separate sandbox; uninstall or “Clear storage” deletes everything.</p>
+      </div>
+
+      <div class="side-card">
+        <h3>SQLite schema (v1)</h3>
+        <div class="schema">entries(<br>&nbsp; id TEXT PRIMARY KEY,<br>&nbsp; name TEXT NOT NULL,<br>&nbsp; category TEXT NOT NULL,<br>&nbsp; type TEXT NOT NULL,<br>&nbsp; current_value REAL NOT NULL,<br>&nbsp; invested_amount REAL,<br>&nbsp; notes TEXT,<br>&nbsp; created_at INTEGER NOT NULL,<br>&nbsp; updated_at INTEGER NOT NULL<br>)<br><br>snapshots(<br>&nbsp; date TEXT PRIMARY KEY,<br>&nbsp; total_assets REAL NOT NULL,<br>&nbsp; total_liabilities REAL NOT NULL,<br>&nbsp; net_worth REAL NOT NULL<br>)</div>
+        <p class="muted" style="margin-bottom:0"><code>type</code> is derived from <code>category</code> in the model. <code>date</code> is the local day (`yyyy-MM-dd`), one row per day.</p>
+      </div>
+
+      <div class="side-card">
+        <div class="muted" style="margin-bottom:8px"><b style="color:#10201c">Security boundary.</b> Files are private to the app UID; release builds have no network permission. Data at rest is protected by Android device encryption, not by app-level encryption.</div>
+        <div class="pill ok">OS auto-backup disabled</div>
+        <p class="muted" style="margin:8px 0 0"><code>android:allowBackup="false"</code> and <code>fullBackupContent="false"</code> prevent Android backup / device transfer from copying the database. Data at rest is protected by device encryption, not app-level encryption.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="flow">
+    <h3>Write path — add / edit / delete an entry</h3>
+    <div class="flow-row">
+      <div class="step"><b>Form</b><span>validate name + positive amount</span></div><div class="chev">›</div>
+      <div class="step"><b>Entry model</b><span>type derived from category</span></div><div class="chev">›</div>
+      <div class="step"><b>entriesProvider</b><span>add / update / delete / restore</span></div><div class="chev">›</div>
+      <div class="step"><b>EntryRepository</b><span>opens SQLite transaction</span></div><div class="chev">›</div>
+      <div class="step tx"><b>TX: write row</b><span>INSERT / UPDATE / DELETE entry</span></div><div class="chev">›</div>
+      <div class="step tx"><b>TX: SUM + UPSERT</b><span>assets/liabilities → today's snapshot</span></div><div class="chev">›</div>
+      <div class="step"><b>Reload + invalidate</b><span>entries state; snapshots refresh</span></div><div class="chev">›</div>
+      <div class="step"><b>UI rebuilds</b><span>Home totals, charts, Holdings</span></div>
+    </div>
+    <h3 style="margin-top:14px">Read path — app start / dashboard</h3>
+    <div class="flow-row">
+      <div class="step"><b>main()</b><span>open DB, ProviderScope override</span></div><div class="chev">›</div>
+      <div class="step"><b>Repositories</b><span>SELECT entries / snapshots</span></div><div class="chev">›</div>
+      <div class="step"><b>Riverpod</b><span>AsyncNotifier state + derived providers</span></div><div class="chev">›</div>
+      <div class="step"><b>Widgets</b><span>hero, cards, fl_chart line &amp; donut</span></div><div class="chev">›</div>
+      <div class="step"><b>Theme</b><span>themeModeProvider reads text file</span></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <div>Source of truth: <b>SQLite in the app sandbox</b> · snapshots are written in the same transaction as the entry change</div>
+    <div>FinHealth MVP · 15 Nov 2026</div>
+  </div>
+</div>
+</body>
+</html>
+
