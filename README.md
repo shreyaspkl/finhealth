@@ -158,6 +158,12 @@ That exposes the app's source, not your data: everything stays in the browser.
 Anyone with the URL can load the app shell; there is no login and no server-side
 data.
 
+### Repository branches
+
+- `master` — the full source: `lib/`, `web/`, `scripts/`, tests and docs.
+- `gh-pages` — the compiled site GitHub Pages serves. It is written only by
+  `scripts\deploy-web.ps1`; do not edit it by hand.
+
 ### Web limitations (by design)
 
 - Safari tabs and the installed Home Screen app use **separate storage**. Enter
