@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:finhealth/core/categories.dart';
 import 'package:finhealth/data/database.dart';
 import 'package:finhealth/data/entry_repository.dart';
+import 'package:finhealth/data/rates_repository.dart';
 import 'package:finhealth/data/snapshot_repository.dart';
 import 'package:finhealth/domain/entry.dart';
 import 'package:path/path.dart' as p;
@@ -36,11 +37,13 @@ void main() {
   late Database db;
   late EntryRepository entries;
   late SnapshotRepository snapshots;
+  late RatesRepository rates;
 
   setUp(() async {
     db = await openFinHealthDatabase(path: inMemoryDatabasePath);
     snapshots = SnapshotRepository(db);
-    entries = EntryRepository(db, snapshots);
+    rates = RatesRepository(db);
+    entries = EntryRepository(db, snapshots, rates);
   });
 
   tearDown(() async {
@@ -110,13 +113,21 @@ void main() {
 
     var fileDb = await openFinHealthDatabase(path: path);
     var fileSnapshots = SnapshotRepository(fileDb);
-    var fileEntries = EntryRepository(fileDb, fileSnapshots);
+    var fileEntries = EntryRepository(
+      fileDb,
+      fileSnapshots,
+      RatesRepository(fileDb),
+    );
     await fileEntries.create(makeEntry(value: 240000));
     await fileDb.close();
 
     fileDb = await openFinHealthDatabase(path: path);
     fileSnapshots = SnapshotRepository(fileDb);
-    fileEntries = EntryRepository(fileDb, fileSnapshots);
+    fileEntries = EntryRepository(
+      fileDb,
+      fileSnapshots,
+      RatesRepository(fileDb),
+    );
     final reopened = await fileEntries.getAll();
 
     expect(reopened, hasLength(1));

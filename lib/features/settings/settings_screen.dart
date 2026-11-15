@@ -15,6 +15,9 @@ class SettingsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final mode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
+    final version =
+        ref.watch(appVersionProvider).value ??
+        '$finHealthVersion ($finHealthBuildNumber)';
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -101,7 +104,7 @@ class SettingsScreen extends ConsumerWidget {
                   _InfoRow(
                     icon: Icons.verified_outlined,
                     label: 'Version',
-                    value: '$finHealthVersion ($finHealthBuildNumber)',
+                    value: version,
                   ),
                   const Divider(height: 24),
                   Row(

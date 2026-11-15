@@ -1,4 +1,5 @@
 import '../core/categories.dart';
+import 'effective_value.dart';
 import 'entry.dart';
 
 class NetWorthSummary {
@@ -33,7 +34,11 @@ class NetWorthSummary {
       ? (investedCurrentValue - totalInvested) / totalInvested
       : null;
 
-  factory NetWorthSummary.fromEntries(Iterable<Entry> entries) {
+  factory NetWorthSummary.fromEntries(
+    Iterable<Entry> entries, {
+    Map<String, double> rates = const {},
+    DateTime? today,
+  }) {
     var assets = 0.0;
     var liabilities = 0.0;
     var invested = 0.0;
@@ -41,14 +46,14 @@ class NetWorthSummary {
 
     for (final entry in entries) {
       if (entry.isAsset) {
-        assets += entry.currentValue;
-        final investedAmount = entry.investedAmount;
+        assets += effectiveValue(entry, rates, today: today);
+        final investedAmount = effectiveInvested(entry, today: today);
         if (investedAmount != null) {
           invested += investedAmount;
-          investedCurrent += entry.currentValue;
+          investedCurrent += effectiveValue(entry, rates, today: today);
         }
       } else {
-        liabilities += entry.currentValue;
+        liabilities += effectiveValue(entry, rates, today: today);
       }
     }
 
@@ -76,19 +81,30 @@ class AllocationSlice {
 }
 
 /// Asset allocation by category group, largest first. Empty when there are no
-/// assets (or only zero-value assets).
-List<AllocationSlice> allocationByGroup(Iterable<Entry> entries) {
+/// assets (or only zero-value assets). Values are effective values, so weight
+/// and accrual entries are included correctly.
+List<AllocationSlice> allocationByGroup(
+  Iterable<Entry> entries, {
+  Map<String, double> rates = const {},
+  DateTime? today,
+  bool excludeRealAssets = false,
+}) {
   final totals = <CategoryGroup, double>{};
   var total = 0.0;
 
   for (final entry in entries) {
-    if (!entry.isAsset || entry.currentValue <= 0) continue;
+    if (!entry.isAsset) continue;
+    if (excludeRealAssets && entry.category.group == CategoryGroup.realAssets) {
+      continue;
+    }
+    final amount = effectiveValue(entry, rates, today: today);
+    if (amount <= 0) continue;
     totals.update(
       entry.category.group,
-      (value) => value + entry.currentValue,
-      ifAbsent: () => entry.currentValue,
+      (value) => value + amount,
+      ifAbsent: () => amount,
     );
-    total += entry.currentValue;
+    total += amount;
   }
 
   if (total <= 0) return const [];

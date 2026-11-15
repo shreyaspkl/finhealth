@@ -45,3 +45,15 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - Release is signed with the debug key; v1.1 must keep that signature for in-place upgrade. Phase 10 remains on hold.
 - iOS folder exists from earlier work. It is **not touched** in v1.1.
 - The v1.0.0 APK is at `C:\Users\Shreyas\Downloads\FinHealth-1.0.0.apk` for the upgrade test.
+
+## v1.1 Phase 1 — data foundations
+
+- **DB v2 is an in-place migration, never a recreate.** `onUpgrade` uses `ALTER TABLE entries ADD COLUMN` for all new fields, creates `rates` and `settings`, and backfills `value_updated_at = updated_at`. A fresh v2 install uses the same final schema; a schema-comparison test checks both paths. Verified on the emulator with the v1.0.0 data: 10 entries and 27 snapshots survived, all became `value_mode='manual'`, and `value_updated_at` matched `updated_at`.
+- **Effective values are computed in Dart, not SQL.** `EntryRepository` loads entries + rates inside the write transaction, calls `NetWorthSummary.fromEntries` (which uses `effectiveValue`), then writes the snapshot. This keeps FD/RD/weight logic out of SQL and makes it unit-testable.
+- **Today's snapshot is refreshed on app start and after a rate change.** `main()` runs `refreshTodaySnapshot()` before `runApp`; `RatesNotifier.setRate` triggers the same refresh. This closes the drift gap for accrual and metal-weight entries.
+- **FD uses quarterly compounding** (`P = principal`, `(1 + r/400)^(4t)`, `t = days/365`, capped at maturity). Indian banks may differ slightly; the UI labels accrual values as estimated.
+- **RD assumes the first instalment is deposited on `start_date`**, then monthly on the same day (clamped at month end), compounding quarterly per instalment. `effectiveInvested` for RD grows with instalments paid.
+- **Theme stays in `finhealth_theme.txt`.** It was not migrated to SQLite, per the plan.
+- **App version is read at runtime** via `package_info_plus` (with compile-time constants as a fallback). Settings shows `1.1.0 (2)`.
+- **Kotlin incremental compilation is disabled** (`kotlin.incremental=false`) because the Windows build repeatedly failed while closing the plugin's incremental cache. This is a build-environment workaround, not app behavior.
+- **A fresh install creates a zero snapshot on first start** because the startup refresh always runs. The first entry save overwrites today's row, so no spurious trend point survives once the user starts.
