@@ -27,9 +27,6 @@ enum CategoryGroup {
 
   final String label;
   final Color color;
-
-  bool get isAssetGroup =>
-      this != CategoryGroup.loans && this != CategoryGroup.creditCards;
 }
 
 enum Category {

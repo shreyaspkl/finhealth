@@ -66,11 +66,6 @@ String formatPercent(double fraction) {
   return '${(fraction * 100).toStringAsFixed(1)}%';
 }
 
-String formatSignedPercent(double fraction) {
-  final prefix = fraction > 0 ? '+' : '';
-  return '$prefix${formatPercent(fraction)}';
-}
-
 /// Groups the integer part using the Indian convention: `1,23,45,678`.
 String groupIndianDigits(String digits) {
   if (digits.isEmpty) return '';
@@ -112,11 +107,6 @@ double? parseAmount(String text) {
 /// Short date for charts and subtitles, e.g. `12 Sep`.
 String formatShortDate(DateTime date) {
   return '${date.day} ${_monthNames[date.month - 1]}';
-}
-
-/// Full date for tooltips and the entry form, e.g. `12 Sep 2026`.
-String formatFullDate(DateTime date) {
-  return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
 }
 
 /// Three-letter month label for chart axes.
