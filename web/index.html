@@ -126,17 +126,40 @@
         note('console: ' + Array.prototype.join.call(arguments, ' '));
         originalError.apply(console, arguments);
       };
+      // Flutter loads one CanvasKit build depending on the engine, and it is
+      // fetched before the worker controls the page. Once the app has painted,
+      // hand the list of resources it actually used to the worker so offline
+      // works without pre-caching both CanvasKit variants.
+      function seedCache() {
+        var controller = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (!controller) return;
+        var prefix = new URL(document.baseURI).href;
+        var urls = performance
+          .getEntriesByType('resource')
+          .map(function (entry) { return entry.name; })
+          .filter(function (url) { return url.indexOf(prefix) === 0; });
+        controller.postMessage({ type: 'cache-urls', urls: urls });
+      }
       function hide() {
         if (!loading) return;
         loading.classList.add('hidden');
         window.setTimeout(function () { loading.remove(); }, 250);
       }
-      window.addEventListener('flutter-first-frame', hide);
+      window.addEventListener('flutter-first-frame', function () {
+        hide();
+        window.setTimeout(seedCache, 1500);
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          window.setTimeout(seedCache, 1500);
+        });
+      }
       window.setTimeout(hide, 20000);
       window.setTimeout(function () {
         if (loading && !loading.classList.contains('hidden')) {
-          note('Still loading after 20s. The first visit downloads about 12 MB.');
+          note('Still loading after 20s. The first visit downloads about 10 MB.');
         }
+        seedCache();
       }, 20000);
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {

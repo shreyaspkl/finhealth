@@ -56,3 +56,27 @@ self.addEventListener('fetch', (event) => {
     return response;
   })());
 });
+
+// Flutter picks the CanvasKit build at runtime (iOS Safari and Chrome use the
+// chromium variant, other engines the default one). Pre-caching both would add
+// ~7 MB nobody uses, so the page reports what it actually loaded after the
+// first frame and we cache exactly that for offline use.
+self.addEventListener('message', (event) => {
+  const data = event.data;
+  if (!data || data.type !== 'cache-urls' || !Array.isArray(data.urls)) return;
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await Promise.all(
+      data.urls.map(async (url) => {
+        try {
+          if (await cache.match(url)) return;
+          const response = await fetch(url);
+          if (response.ok) await cache.put(url, response);
+        } catch (_) {
+          // A failed seed only costs the next online visit, not correctness.
+        }
+      }),
+    );
+  })());
+});
+

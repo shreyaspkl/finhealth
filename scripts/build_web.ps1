@@ -35,10 +35,12 @@ $sw = $sw -replace "const CACHE = '[^']*';", "const CACHE = 'finhealth-$buildId'
 Set-Content -Path $swPath -Value $sw -NoNewline
 Write-Host "Service worker cache: finhealth-$buildId"
 
-# Flutter ships CanvasKit for every renderer (dart2js, wasm, WebGPU, paragraph)
-# plus symbol maps. A JS build only loads canvaskit/canvaskit.js + .wasm, and
-# the rest is ~30 MB that phones ended up downloading on first visit.
+# Flutter ships CanvasKit for every renderer plus symbol maps. Keep the two
+# builds browsers actually request (default and chromium; iOS Safari and Chrome
+# pick chromium via WebCodecs) and drop the wasm/paragraph/wimp variants and
+# symbol maps, which are ~20 MB nobody loads in a JS build.
 Get-ChildItem (Join-Path $web 'canvaskit') -Directory -ErrorAction SilentlyContinue |
+  Where-Object { $_.Name -ne 'chromium' } |
   Remove-Item -Recurse -Force
 Get-ChildItem (Join-Path $web 'canvaskit') -File -ErrorAction SilentlyContinue |
   Where-Object { $_.Name -ne 'canvaskit.js' -and $_.Name -ne 'canvaskit.wasm' } |
@@ -56,7 +58,8 @@ $files = Get-ChildItem $web -Recurse -File -Force |
     $_.Name -ne 'service_worker.js' -and
     $_.Name -ne 'NOTICES' -and
     $_.Extension -ne '.symbols' -and
-    $_.Extension -ne '.map'
+    $_.Extension -ne '.map' -and
+    $_.FullName -notmatch '\\canvaskit\\'
   } |
   ForEach-Object {
     $_.FullName.Substring($web.Length + 1).Replace('\', '/')

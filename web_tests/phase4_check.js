@@ -118,6 +118,25 @@ async function launch() {
   check('service worker controls the page', sw.controlled);
   check('offline cache present', /^finhealth-[0-9a-f]{8}-[0-9a-f]{8}$/.test(sw.caches[0] ?? ''), sw.caches.join(','));
 
+  // Flutter loads CanvasKit before the worker controls the page; the page then
+  // seeds those URLs into the cache. Wait for that before going offline.
+  const seeded = await page.evaluate(async () => {
+    const deadline = Date.now() + 20000;
+    while (Date.now() < deadline) {
+      const keys = await caches.keys();
+      if (keys.length) {
+        const cache = await caches.open(keys[0]);
+        const requests = await cache.keys();
+        if (requests.some((request) => request.url.includes('canvaskit'))) {
+          return requests.length;
+        }
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    return 0;
+  });
+  check('CanvasKit cached for offline use', seeded > 0, `${seeded} cached responses`);
+
   // Offline reload.
   await context.setOffline(true);
   await page.reload({ waitUntil: 'domcontentloaded' }).catch((e) => errors.push(`offline reload: ${e.message}`));
