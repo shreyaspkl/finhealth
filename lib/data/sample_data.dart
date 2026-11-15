@@ -127,9 +127,11 @@ abstract final class SampleData {
     for (var weeksAgo = 26; weeksAgo >= 1; weeksAgo--) {
       final progress = 1 - weeksAgo / 27;
       final factor =
-          0.80 + (0.20 * progress) + (math.sin(weeksAgo * 0.8) * 0.008);
+          0.80 + (0.20 * progress) + (math.sin(weeksAgo * 0.8) * 0.006);
       final assets = _round2(totalAssets * factor);
-      final liabilities = _round2(totalLiabilities * (1 - 0.04 * progress));
+      final liabilities = _round2(
+        totalLiabilities * (1 + 0.03 * (1 - progress)),
+      );
       snapshots.add(
         Snapshot.fromTotals(
           date: endOfDay.subtract(Duration(days: weeksAgo * 7)),

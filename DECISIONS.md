@@ -21,4 +21,10 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **No router package:** three tabs use an `IndexedStack` behind a Material 3 `NavigationBar`; the form is a pushed route. State is preserved across tab switches.
 - **App version is a constant** (`1.0.0+1`) matching `pubspec.yaml`, shown in Settings. Reading it at runtime would require `package_info_plus` for one label; not worth a dependency in the MVP.
 - **Debug-only sample data** is gated with `kDebugMode`, so release builds cannot seed fake financial data.
-- **No network permission in the release manifest.** Flutter's generated `debug`/`profile` manifests contain `INTERNET` for the Dart VM service / hot reload; the main manifest does not, and the app makes no network calls.
+- **No network permission in the release manifest.** Flutter's generated `debug`/`profile` manifests contain `INTERNET` for the Dart VM service / hot reload; the main manifest does not, and the app makes no network calls. The release APK was built and checked with `aapt2 dump badging`: it declares no `INTERNET` permission.
+- **Flutter 3.50's template imports `package:material_ui/material_ui.dart`** rather than `package:flutter/material.dart`. That is the current first-party Material package, so the app follows the template instead of fighting it.
+- **Holdings uses an app-bar `+` action, not a floating button.** A FAB covered the bottom rows of the grouped list. Home keeps the required extended FAB, and the empty states in Holdings have their own call to action.
+- **Paise-aware display:** amounts are rounded to 2 decimals; whole-rupee values render without decimals (`₹12,45,300`), while values with paise render with two (`₹1,234.50`). This keeps the dashboard calm without silently dropping paise.
+- **Responsive holding rows:** name + amount share the first line and category + gain chip share the second. On narrow layouts (<340 dp) the chip drops the gain amount and shows the signed arrow + percentage, so names are not squeezed to nothing.
+- **Sample history trends up to today:** back-dated liabilities are slightly higher than today's and assets grow from ~80%, so the demo chart ends at the real current net worth instead of dipping on the last point.
+

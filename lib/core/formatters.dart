@@ -1,10 +1,16 @@
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
-final NumberFormat _inrFormat = NumberFormat.currency(
+final NumberFormat _inrWhole = NumberFormat.currency(
   locale: 'en_IN',
   symbol: '\u20B9',
   decimalDigits: 0,
+);
+
+final NumberFormat _inrPaise = NumberFormat.currency(
+  locale: 'en_IN',
+  symbol: '\u20B9',
+  decimalDigits: 2,
 );
 
 const List<String> _monthNames = [
@@ -22,10 +28,13 @@ const List<String> _monthNames = [
   'Dec',
 ];
 
-/// Full Indian-grouped rupee amount, e.g. `₹12,45,300`.
+/// Full Indian-grouped rupee amount, e.g. `₹12,45,300`. Amounts with paise show
+/// two decimals; whole-rupee amounts stay clean.
 String formatInr(num value) {
-  if (value.abs() < 0.5) return '\u20B90';
-  return _inrFormat.format(value);
+  final rounded = (value * 100).round() / 100;
+  if (rounded.abs() < 0.005) return '\u20B90';
+  final hasPaise = (rounded * 100).round() % 100 != 0;
+  return (hasPaise ? _inrPaise : _inrWhole).format(rounded);
 }
 
 /// Signed amount for gain/loss labels, e.g. `+₹12,000` or `-₹4,000`.

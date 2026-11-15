@@ -51,8 +51,15 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
   }
 
   Future<void> delete(String id) async {
-    await ref.read(entryRepositoryProvider).delete(id);
-    await _reload();
+    final previous = state.value ?? const <Entry>[];
+    state = AsyncData(previous.where((entry) => entry.id != id).toList());
+    try {
+      await ref.read(entryRepositoryProvider).delete(id);
+      await _reload();
+    } catch (_) {
+      state = AsyncData(previous);
+      rethrow;
+    }
   }
 
   Future<void> restore(Entry entry) async {

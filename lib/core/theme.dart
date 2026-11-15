@@ -6,6 +6,15 @@ import 'package:material_ui/material_ui.dart';
 abstract final class AppTheme {
   static const Color _seed = Color(0xFF0F6B5C);
 
+  /// Sparing green/red for gain and loss signals.
+  static Color gainColor(Brightness brightness) => brightness == Brightness.dark
+      ? const Color(0xFF6FD8AB)
+      : const Color(0xFF0E7A54);
+
+  static Color lossColor(Brightness brightness) => brightness == Brightness.dark
+      ? const Color(0xFFFFB4AB)
+      : const Color(0xFFB3261E);
+
   static ThemeData get light => _build(Brightness.light);
 
   static ThemeData get dark => _build(Brightness.dark);

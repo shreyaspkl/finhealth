@@ -8,10 +8,17 @@ import '../../domain/entry.dart';
 import '../../state/providers.dart';
 
 class EntryFormScreen extends ConsumerStatefulWidget {
-  const EntryFormScreen({super.key, this.entry});
+  const EntryFormScreen({
+    super.key,
+    this.entry,
+    this.initialType = EntryType.asset,
+  });
 
   /// Null means "add"; a value means "edit".
   final Entry? entry;
+
+  /// Type preselected for a new entry.
+  final EntryType initialType;
 
   @override
   ConsumerState<EntryFormScreen> createState() => _EntryFormScreenState();
@@ -34,7 +41,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
   void initState() {
     super.initState();
     final entry = widget.entry;
-    _type = entry?.type ?? EntryType.asset;
+    _type = entry?.type ?? widget.initialType;
     _category = entry?.category ?? Category.forType(_type).first;
     if (entry != null) {
       _nameController.text = entry.name;

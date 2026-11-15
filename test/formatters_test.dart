@@ -14,6 +14,12 @@ void main() {
     test('keeps the sign in front of the symbol', () {
       expect(formatInr(-125000), '-\u20B91,25,000');
     });
+
+    test('shows paise only when present', () {
+      expect(formatInr(1234.5), '\u20B91,234.50');
+      expect(formatInr(0.4), '\u20B90.40');
+      expect(formatInr(1234.0), '\u20B91,234');
+    });
   });
 
   group('formatInrCompact', () {
