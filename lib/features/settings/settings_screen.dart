@@ -1,11 +1,13 @@
 import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
+import '../../core/formatters.dart';
+import '../../data/backup_service.dart';
 import '../../state/providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -71,10 +73,24 @@ class SettingsScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   _ActionTile(
-                    icon: Icons.ios_share_rounded,
-                    title: 'Export data',
-                    subtitle: 'Copy all entries and history as JSON',
-                    onTap: () => _exportData(context, ref),
+                    icon: Icons.save_alt_rounded,
+                    title: 'Export backup',
+                    subtitle: 'Save all entries and history as a JSON file',
+                    onTap: () => _exportBackup(context, ref),
+                  ),
+                  const Divider(height: 1),
+                  _ActionTile(
+                    icon: Icons.file_open_outlined,
+                    title: 'Restore backup',
+                    subtitle: 'Import a backup file and replace current data',
+                    onTap: () => _restoreBackup(context, ref),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Backup files are not encrypted. Keep them somewhere safe.',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
                   if (kDebugMode) ...[
                     const Divider(height: 1),
@@ -89,7 +105,8 @@ class SettingsScreen extends ConsumerWidget {
                   _ActionTile(
                     icon: Icons.delete_outline_rounded,
                     title: 'Delete all data',
-                    subtitle: 'Remove every entry and snapshot',
+                    subtitle:
+                        'Remove every entry, snapshot, rate and preference',
                     color: theme.colorScheme.error,
                     onTap: () => _deleteAllData(context, ref),
                   ),
@@ -145,28 +162,97 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _exportData(BuildContext context, WidgetRef ref) async {
+  Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
-      final entries = await ref.read(entryRepositoryProvider).getAll();
-      final snapshots = await ref.read(snapshotRepositoryProvider).getAll();
-      final payload = {
-        'app': 'FinHealth',
-        'version': finHealthVersion,
-        'exportedAt': DateTime.now().toIso8601String(),
-        'entries': [for (final entry in entries) entry.toMap()],
-        'snapshots': [for (final snapshot in snapshots) snapshot.toMap()],
-      };
-      final json = const JsonEncoder.withIndent('  ').convert(payload);
-      await Clipboard.setData(ClipboardData(text: json));
-      messenger.showSnackBar(
-        SnackBar(
-          content: Text('JSON copied to clipboard · ${entries.length} entries'),
-        ),
+      final version =
+          ref.read(appVersionProvider).value ??
+          '$finHealthVersion ($finHealthBuildNumber)';
+      final json = await ref
+          .read(backupServiceProvider)
+          .exportJson(appVersion: version);
+      final uri = await FilePicker.saveFile(
+        dialogTitle: 'Save FinHealth backup',
+        fileName: backupFileName(DateTime.now()),
+        bytes: Uint8List.fromList(utf8.encode(json)),
+        mimeType: 'application/json',
       );
+      if (uri == null) return;
+      messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
+    } on BackupException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Could not export your data.')),
+        const SnackBar(content: Text('Could not export your backup.')),
+      );
+    }
+  }
+
+  Future<void> _restoreBackup(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final service = ref.read(backupServiceProvider);
+
+    try {
+      final file = await FilePicker.pickFile(
+        dialogTitle: 'Choose a FinHealth backup',
+        type: FileType.custom,
+        allowedExtensions: const ['json'],
+      );
+      if (file == null) return;
+      final bytes = await file.readAsBytes();
+      final data = service.parse(utf8.decode(bytes));
+
+      if (!context.mounted) return;
+      final exported = data.exportedAt == null
+          ? 'an unknown date'
+          : formatFullDate(data.exportedAt!);
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: const Text('Restore this backup?'),
+          content: Text(
+            '${data.entryCount} holdings and ${data.snapshotCount} snapshots, '
+            'exported $exported.\n\n'
+            'This replaces all current data on this device. Backup files are '
+            'not encrypted; keep them somewhere safe.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Restore'),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true) return;
+
+      await service.restore(data);
+      ref.invalidate(entriesProvider);
+      ref.invalidate(snapshotsProvider);
+      ref.invalidate(ratesProvider);
+      ref.invalidate(appSettingsProvider);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            'Restored ${data.entryCount} holdings and '
+            '${data.snapshotCount} snapshots.',
+          ),
+        ),
+      );
+    } on BackupException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not restore this backup. Your data is unchanged.',
+          ),
+        ),
       );
     }
   }
@@ -178,7 +264,8 @@ class SettingsScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete all data?'),
         content: const Text(
-          'This removes every asset, liability and snapshot from this device. '
+          'This removes every asset, liability, snapshot, metal rate and '
+          'preference from this device. Your theme choice is kept. '
           'It cannot be undone.',
         ),
         actions: [

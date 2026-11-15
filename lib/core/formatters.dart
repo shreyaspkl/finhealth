@@ -109,6 +109,11 @@ String formatShortDate(DateTime date) {
   return '${date.day} ${_monthNames[date.month - 1]}';
 }
 
+/// Full date for dialogs, e.g. `12 Sep 2026`.
+String formatFullDate(DateTime date) {
+  return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
+}
+
 /// Three-letter month label for chart axes.
 String monthLabel(DateTime date) => _monthNames[date.month - 1];
 
