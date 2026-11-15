@@ -127,14 +127,36 @@ table on web; Android keeps `finhealth_theme.txt`.
 
 ### Install on iPhone
 
-1. Open the URL in **Safari** (not an in-app browser).
+**URL: https://shreyaspkl.github.io/finhealth/**
+
+1. Open that URL in **Safari** (not an in-app browser). The first load is the
+   largest one; later launches come from the offline cache.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 3. Keep **Open as Web App** turned on (the default on iOS 26 and later).
 4. Launch FinHealth from the Home Screen, not from that Safari tab.
 
-The final production URL will be recorded here at the deployment phase. **Do not
-change it after installing:** a different domain or path means different browser
-storage, and the app will appear empty.
+**Do not change this URL after installing:** a different domain or path means
+different browser storage, and the app will appear empty.
+
+### Deploying an update
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\deploy-web.ps1 `
+  -RepoUrl https://github.com/shreyaspkl/finhealth.git
+```
+
+The script runs `flutter analyze` and `flutter test`, builds against
+`/finhealth/`, and force-pushes the build to the `gh-pages` branch (GitHub
+Pages serves that branch). It refuses to report success if the push fails.
+Every build gets a cache name derived from the bundle hash, so an installed app
+picks up the new version on the next launch instead of serving stale JavaScript.
+GitHub Pages serves files with `max-age=600` and does not support custom
+headers, so allow up to ten minutes for a deploy to become visible.
+
+The repository is **public** because GitHub Pages on the free plan requires it.
+That exposes the app's source, not your data: everything stays in the browser.
+Anyone with the URL can load the app shell; there is no login and no server-side
+data.
 
 ### Web limitations (by design)
 
@@ -277,9 +299,17 @@ profile):
 
 ## Known limitations
 
-- **Android only verified.** The iOS target exists in `ios/` and uses the same
-  Dart code, but it has not been compiled because this machine is Windows. See
-  [`docs/ios.md`](docs/ios.md) for the Mac/cloud-Mac/TestFlight paths.
+- **Android only verified on device.** The iOS target exists in `ios/` and uses
+  the same Dart code, but it has not been compiled because this machine is
+  Windows. See [`docs/ios.md`](docs/ios.md) for the Mac/cloud-Mac/TestFlight
+  paths.
+- **The phone experience is verified in Playwright WebKit, not on an iPhone.**
+  The deployed PWA at https://shreyaspkl.github.io/finhealth/ was checked for
+  shell, manifest, icons, same-origin requests and byte-identical assets, but
+  the boot/offline run on the live origin and all on-device behaviour (Home
+  Screen install, safe areas, keyboard, storage eviction) still need a real
+  iPhone. GitHub Pages was throttled to ~17 KB/s from the build machine, which
+  is why the live boot test could not finish here.
 - Valuations are manual; there are no live prices, bank/broker links, or SMS
   parsing. Metal rates are user-entered.
 - Single currency (INR). No goals/budgets, biometric lock or cloud backup.

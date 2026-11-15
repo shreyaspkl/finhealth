@@ -166,3 +166,15 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Android-export → web-import** was verified earlier in the review pass with the real backup from the release APK (10 holdings, 27 snapshots, ₹27,20,000). It is kept as `web_tests/android-backup.json`.
 - **Coverage note:** Playwright cannot drive every Flutter widget (no wheel in mobile WebKit, canvas-rendered lists, semantics needed for text). Verified flows are add, persistence, theme, export, restore, bad-file rejection, offline, restart, install guide and the layout captures; delete-with-undo, search/sort and masking/Insights are either untested here or absent from the repo.
 
+
+## Web PWA — Phase 6 deployment
+
+- **Live URL: https://shreyaspkl.github.io/finhealth/** (GitHub Pages, `gh-pages` branch, base path `/finhealth/`). This URL is now fixed: changing the domain or path would give the installed app a different browser storage and make it look empty.
+- **Repository `shreyaspkl/finhealth` is public**, which is required for Pages on GitHub Free. The source is public; the data is not — everything stays in the browser, and there is no server-side store or login.
+- **Deploy command:** `scripts\deploy-web.ps1 -RepoUrl https://github.com/shreyaspkl/finhealth.git`. It runs `flutter analyze` + `flutter test`, builds with `-BaseHref /finhealth/`, publishes `build/web` to `gh-pages`, and now aborts if the git push fails (a native-command failure previously printed a success line).
+- **Update path:** every build injects a cache name derived from `main.dart.js` (`finhealth-0b930f86` for this deploy), so a new deploy changes the worker bytes and installs a fresh cache. Pages serves `Cache-Control: max-age=600` and does not support custom headers, so a deploy can take up to ten minutes to appear.
+- **Verified live from this machine:** `/finhealth/` shell with the correct `<base href>`, title, apple-touch-icon, manifest `scope`/`start_url` resolving to the deployed path, 4 icons, published worker cache name identical to the local build, every request same-origin, no console errors. The published `main.dart.js` was downloaded in full and is **byte-identical** to the local build (`SHA-256 0B930F86…6D605D`), so the deployed app is exactly the bundle that passed the local suite.
+- **Not verified live (yet):** the Flutter boot and service-worker install on the deployed origin. GitHub Pages is throttled to ~17 KB/s from this machine (the same route throttled GitHub release downloads earlier), so a browser first load takes many minutes. The identical bundle passed those checks locally at `/finhealth/` (`web_tests/phase4_check.js`).
+- **Re-run the live check from a normal connection:** `set FH_BASE_URL=https://shreyaspkl.github.io/finhealth/` then `node web_tests/live_smoke.js`. It checks the shell, manifest, boot, service-worker scope and an offline reload.
+- **Real-device checklist remains the user's** (plan section 11): Add to Home Screen, standalone status bar/safe areas, keyboard behaviour over amount fields, force-quit persistence, aeroplane-mode launch, backup export to Files and Android-backup import.
+
