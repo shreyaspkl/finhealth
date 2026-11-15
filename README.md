@@ -1,8 +1,9 @@
 # FinHealth
 
-A clean, offline personal net-worth tracker for India, built with Flutter for
-Android. Enter what you own and what you owe; FinHealth shows your net worth,
-asset allocation, and a trend built from one snapshot per day.
+A clean, offline personal net-worth tracker for India, built with Flutter. The
+Android build is complete and verified. An iOS target is scaffolded from the
+same Flutter codebase but has not been built or run yet, because Xcode and the
+iOS Simulator require macOS — see [`docs/ios.md`](docs/ios.md).
 
 No account, no backend, no analytics, no network calls. Financial data stays in
 an app-private SQLite database on the device. Android's OS-level auto-backup and
@@ -27,6 +28,7 @@ device-transfer of app data are disabled (`allowBackup="false"`).
 - Flutter 3.50+ (Dart 3.14), Android toolchain
 - Android SDK Platform 35 or 36, build-tools 35/36, JDK 17+
 - An Android emulator with hardware acceleration (WHPX on Windows, KVM on Linux)
+- **For iOS:** macOS + Xcode (local or cloud). Windows cannot build or run iOS.
 
 This machine is already set up with:
 
@@ -164,7 +166,9 @@ two decimals (whole rupees when there are no paise).
 
 ## Known limitations
 
-- Android only for now; the Flutter codebase is ready for an iOS target later.
+- **Android only verified.** The iOS target exists in `ios/` and uses the same
+  Dart code, but it has not been compiled because this machine is Windows. See
+  [`docs/ios.md`](docs/ios.md) for the Mac/cloud-Mac/TestFlight paths.
 - Valuations are manual; there are no live prices, bank/broker links, or SMS
   parsing.
 - Single currency (INR), no goals/budgets, no biometric lock or cloud backup.
