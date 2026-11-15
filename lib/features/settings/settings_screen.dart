@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
+import '../../core/platform_features.dart';
 import '../../core/formatters.dart';
 import '../../data/backup_service.dart';
 import '../../state/providers.dart';
@@ -20,6 +21,8 @@ class SettingsScreen extends ConsumerWidget {
     final version =
         ref.watch(appVersionProvider).value ??
         '$finHealthVersion ($finHealthBuildNumber)';
+    final appSettings = ref.watch(appSettingsProvider).value;
+    final lastBackup = appSettings?.lastBackupAt;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -93,6 +96,15 @@ class SettingsScreen extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (isWebPlatform) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Last backup: ${lastBackup == null ? 'never' : formatFullDate(lastBackup)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (kDebugMode) ...[
                     const Divider(height: 1),
                     _ActionTile(

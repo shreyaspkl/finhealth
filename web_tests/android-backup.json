@@ -1,0 +1,394 @@
+{
+  "app": "finhealth",
+  "schemaVersion": 2,
+  "appVersion": "1.1.0 (2)",
+  "exportedAt": "2026-11-15T17:53:09.146734",
+  "entries": [
+    {
+      "id": "42a6f7b4-7b14-463b-b738-42e4ab94b751",
+      "name": "CoinDCX portfolio",
+      "category": "crypto",
+      "type": "asset",
+      "current_value": 45000.0,
+      "invested_amount": 30000.0,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "ac098642-0f63-4610-91f5-7b21ad9b3ce7",
+      "name": "Gold — 22K jewellery",
+      "category": "gold",
+      "type": "asset",
+      "current_value": 160000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "466ed71c-7664-4154-afbd-e75ebeba88c4",
+      "name": "HDFC credit card",
+      "category": "creditCard",
+      "type": "liability",
+      "current_value": 35000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "c2818dcb-6ab6-4c03-8159-68b8f4df4902",
+      "name": "HDFC FD",
+      "category": "fixedDeposit",
+      "type": "asset",
+      "current_value": 500000.0,
+      "invested_amount": 450000.0,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "557c25e6-4368-4d35-94b5-2d663ec133fb",
+      "name": "HDFC Savings",
+      "category": "savingsAccount",
+      "type": "asset",
+      "current_value": 240000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "b62aa098-99f7-40b0-ad56-523cf7cb7855",
+      "name": "Home loan — HDFC",
+      "category": "homeLoan",
+      "type": "liability",
+      "current_value": 1200000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "0fc84969-9efa-4964-8a68-21cdf20a2b80",
+      "name": "Nifty 50 Index Fund",
+      "category": "mutualFunds",
+      "type": "asset",
+      "current_value": 680000.0,
+      "invested_amount": 550000.0,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "5b83d52d-2b42-4436-aa9a-97ff06710906",
+      "name": "Plot — Kanakapura",
+      "category": "plot",
+      "type": "asset",
+      "current_value": 1800000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "5edac3ea-2b91-4763-9e2b-d7a66b6be681",
+      "name": "PPF — SBI",
+      "category": "ppf",
+      "type": "asset",
+      "current_value": 310000.0,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    },
+    {
+      "id": "1afc545a-dbaa-4f70-9c62-d24ee6df210c",
+      "name": "Zerodha Holdings",
+      "category": "stocks",
+      "type": "asset",
+      "current_value": 220000.0,
+      "invested_amount": 250000.0,
+      "notes": null,
+      "created_at": 1776592581020,
+      "updated_at": 1794736581020,
+      "value_mode": "manual",
+      "value_updated_at": 1794736581020,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    }
+  ],
+  "snapshots": [
+    {
+      "date": "2026-05-17",
+      "total_assets": 3215336.61,
+      "total_liabilities": 1270677.78,
+      "net_worth": 1944658.8299999998
+    },
+    {
+      "date": "2026-05-24",
+      "total_assets": 3244256.78,
+      "total_liabilities": 1269305.56,
+      "net_worth": 1974951.2199999997
+    },
+    {
+      "date": "2026-05-31",
+      "total_assets": 3260035.75,
+      "total_liabilities": 1267933.33,
+      "net_worth": 1992102.42
+    },
+    {
+      "date": "2026-06-07",
+      "total_assets": 3270872.94,
+      "total_liabilities": 1266561.11,
+      "net_worth": 2004311.8299999998
+    },
+    {
+      "date": "2026-06-14",
+      "total_assets": 3287965.4,
+      "total_liabilities": 1265188.89,
+      "net_worth": 2022776.51
+    },
+    {
+      "date": "2026-06-21",
+      "total_assets": 3318715.81,
+      "total_liabilities": 1263816.67,
+      "net_worth": 2054899.1400000001
+    },
+    {
+      "date": "2026-06-28",
+      "total_assets": 3362242.13,
+      "total_liabilities": 1262444.44,
+      "net_worth": 2099797.69
+    },
+    {
+      "date": "2026-07-05",
+      "total_assets": 3409912.61,
+      "total_liabilities": 1261072.22,
+      "net_worth": 2148840.3899999997
+    },
+    {
+      "date": "2026-07-12",
+      "total_assets": 3450581.73,
+      "total_liabilities": 1259700.0,
+      "net_worth": 2190881.73
+    },
+    {
+      "date": "2026-07-19",
+      "total_assets": 3477350.87,
+      "total_liabilities": 1258327.78,
+      "net_worth": 2219023.09
+    },
+    {
+      "date": "2026-07-26",
+      "total_assets": 3491752.99,
+      "total_liabilities": 1256955.56,
+      "net_worth": 2234797.43
+    },
+    {
+      "date": "2026-08-02",
+      "total_assets": 3502822.68,
+      "total_liabilities": 1255583.33,
+      "net_worth": 2247239.35
+    },
+    {
+      "date": "2026-08-09",
+      "total_assets": 3521615.96,
+      "total_liabilities": 1254211.11,
+      "net_worth": 2267404.8499999996
+    },
+    {
+      "date": "2026-08-16",
+      "total_assets": 3554503.83,
+      "total_liabilities": 1252838.89,
+      "net_worth": 2301664.9400000004
+    },
+    {
+      "date": "2026-08-23",
+      "total_assets": 3599307.67,
+      "total_liabilities": 1251466.67,
+      "net_worth": 2347841.0
+    },
+    {
+      "date": "2026-08-30",
+      "total_assets": 3646620.83,
+      "total_liabilities": 1250094.44,
+      "net_worth": 2396526.39
+    },
+    {
+      "date": "2026-09-06",
+      "total_assets": 3685514.51,
+      "total_liabilities": 1248722.22,
+      "net_worth": 2436792.29
+    },
+    {
+      "date": "2026-09-13",
+      "total_assets": 3710167.07,
+      "total_liabilities": 1247350.0,
+      "net_worth": 2462817.07
+    },
+    {
+      "date": "2026-09-20",
+      "total_assets": 3723395.34,
+      "total_liabilities": 1245977.78,
+      "net_worth": 2477417.5599999996
+    },
+    {
+      "date": "2026-09-27",
+      "total_assets": 3734945.97,
+      "total_liabilities": 1244605.56,
+      "net_worth": 2490340.41
+    },
+    {
+      "date": "2026-10-04",
+      "total_assets": 3755583.24,
+      "total_liabilities": 1243233.33,
+      "net_worth": 2512349.91
+    },
+    {
+      "date": "2026-10-11",
+      "total_assets": 3790559.6,
+      "total_liabilities": 1241861.11,
+      "net_worth": 2548698.49
+    },
+    {
+      "date": "2026-10-18",
+      "total_assets": 3836429.6,
+      "total_liabilities": 1240488.89,
+      "net_worth": 2595940.71
+    },
+    {
+      "date": "2026-10-25",
+      "total_assets": 3883139.85,
+      "total_liabilities": 1239116.67,
+      "net_worth": 2644023.18
+    },
+    {
+      "date": "2026-11-01",
+      "total_assets": 3920127.29,
+      "total_liabilities": 1237744.44,
+      "net_worth": 2682382.85
+    },
+    {
+      "date": "2026-11-08",
+      "total_assets": 3942726.56,
+      "total_liabilities": 1236372.22,
+      "net_worth": 2706354.34
+    },
+    {
+      "date": "2026-11-15",
+      "total_assets": 3955000.0,
+      "total_liabilities": 1235000.0,
+      "net_worth": 2720000.0
+    }
+  ],
+  "rates": [],
+  "settings": {}
+}

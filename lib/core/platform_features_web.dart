@@ -23,5 +23,11 @@ bool get shouldShowIosInstallGuide {
   final standalone = web.window
       .matchMedia('(display-mode: standalone)')
       .matches;
-  return isIos && isSafari && !standalone;
+  final dismissed =
+      web.window.sessionStorage.getItem('finhealth_install_dismissed') == '1';
+  return isIos && isSafari && !standalone && !dismissed;
+}
+
+void dismissIosInstallGuide() {
+  web.window.sessionStorage.setItem('finhealth_install_dismissed', '1');
 }

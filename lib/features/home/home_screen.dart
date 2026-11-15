@@ -5,10 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/formatters.dart';
+import '../../core/platform_features.dart';
 import '../../domain/net_worth_summary.dart';
 import '../../domain/snapshot.dart';
 import '../../state/providers.dart';
 import '../entry_form/entry_form_screen.dart';
+import '../settings/backup_actions.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -24,6 +26,7 @@ class HomeScreen extends ConsumerWidget {
     final summary = ref.watch(netWorthSummaryProvider);
     final allocation = ref.watch(allocationProvider);
     final snapshots = ref.watch(snapshotsProvider).value ?? const <Snapshot>[];
+    final lastBackup = ref.watch(appSettingsProvider).value?.lastBackupAt;
 
     return Scaffold(
       appBar: AppBar(title: const Text('FinHealth')),
@@ -70,6 +73,13 @@ class HomeScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              if (isWebBackupNudgeEnabled &&
+                  entries.isNotEmpty &&
+                  _backupDue(lastBackup))
+                _BackupNudge(
+                  lastBackup: lastBackup,
+                  onTap: () => exportBackup(context, ref),
+                ),
               const SizedBox(height: 22),
               _SectionCard(
                 title: 'Net worth trend',
@@ -119,6 +129,7 @@ class _NetWorthHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final summary = this.summary;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -144,6 +155,55 @@ class _NetWorthHero extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+bool _backupDue(DateTime? lastBackup) {
+  if (lastBackup == null) return true;
+  return DateTime.now().difference(lastBackup).inDays >= 30;
+}
+
+class _BackupNudge extends StatelessWidget {
+  const _BackupNudge({required this.lastBackup, required this.onTap});
+
+  final DateTime? lastBackup;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final label = lastBackup == null
+        ? 'Last backup: never'
+        : 'Last backup: ${DateTime.now().difference(lastBackup!).inDays} days ago';
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Row(
+        children: [
+          Icon(
+            Icons.backup_outlined,
+            size: 16,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              label,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: onTap,
+            style: TextButton.styleFrom(
+              visualDensity: VisualDensity.compact,
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+            ),
+            child: const Text('Back up now'),
+          ),
+        ],
+      ),
     );
   }
 }

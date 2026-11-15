@@ -5,6 +5,7 @@ import 'core/platform_features.dart';
 import 'core/theme.dart';
 import 'features/holdings/holdings_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/install/install_guide_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'state/providers.dart';
 
@@ -21,8 +22,32 @@ class FinHealthApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      home: const _AppViewport(child: AppShell()),
+      home: const _AppEntry(),
     );
+  }
+}
+
+class _AppEntry extends StatefulWidget {
+  const _AppEntry();
+
+  @override
+  State<_AppEntry> createState() => _AppEntryState();
+}
+
+class _AppEntryState extends State<_AppEntry> {
+  bool _dismissed = false;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_dismissed && shouldShowIosInstallGuide) {
+      return InstallGuideScreen(
+        onContinue: () {
+          dismissIosInstallGuide();
+          setState(() => _dismissed = true);
+        },
+      );
+    }
+    return const _AppViewport(child: AppShell());
   }
 }
 

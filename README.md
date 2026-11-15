@@ -98,6 +98,56 @@ A release APK can be produced with `flutter build apk --release`. The release
 manifest has **no** `INTERNET` permission; Flutter's generated debug/profile
 manifests add it only for the VM service and hot reload.
 
+## Web app (iPhone PWA)
+
+FinHealth also builds as an installable web app (PWA) from the same Dart code.
+This is the only way to use FinHealth on an iPhone without a Mac: open the URL
+in Safari, add it to the Home Screen, and it runs full-screen and offline.
+
+```powershell
+# Build into build\web (local CanvasKit, custom offline worker, precache list)
+powershell -ExecutionPolicy Bypass -File scripts\build_web.ps1
+
+# Serve the build locally (the service worker requires http(s), localhost is exempt)
+cd build\web
+python -m http.server 8080 --bind 127.0.0.1
+```
+
+The build script runs `flutter build web --release --no-web-resources-cdn
+--base-href <path>`, strips Flutter's self-unregistering bootstrap service
+worker, and writes `precache-manifest.json` for the custom worker.
+
+Web storage is SQLite compiled to WebAssembly (`sqflite_common_ffi_web`) with
+the database persisted in IndexedDB, so the schema, migrations and repositories
+are identical to Android. Theme and `last_backup_at` live in the `settings`
+table on web; Android keeps `finhealth_theme.txt`.
+
+### Install on iPhone
+
+1. Open the URL in **Safari** (not an in-app browser).
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Keep **Open as Web App** turned on (the default on iOS 26 and later).
+4. Launch FinHealth from the Home Screen, not from that Safari tab.
+
+The final production URL will be recorded here at the deployment phase. **Do not
+change it after installing:** a different domain or path means different browser
+storage, and the app will appear empty.
+
+### Web limitations (by design)
+
+- Safari tabs and the installed Home Screen app use **separate storage**. Enter
+  data only in the installed app, or move it with a backup file.
+- iOS may evict site data from an unused Safari tab. Home Screen apps are
+  generally exempt, but there is no guarantee, so back up regularly.
+- No push or local notifications on web. Reminder UI is hidden; use the backup
+  nudge on Home instead.
+- No sync with the Android app. Export a backup on one device and import it on
+  the other.
+- Offline works only after one successful online visit.
+- The app is public at its URL (there are no secrets and no server-side data),
+  but it has no login. Anyone with the link can load the app shell; your data
+  never leaves the device.
+
 ## Tests
 
 ```powershell
@@ -204,6 +254,23 @@ v1.1 Phase 5 review captures (`screenshots/v1.1_phase5/`):
 | `09_holdings_liabilities.png` | Liabilities with loan payoff |
 | `10_search_no_results.png` | Search empty state |
 | `11_settings_backup.png` | Backup/restore settings |
+
+Web PWA review captures (`screenshots/web/`, Playwright WebKit, iPhone 14
+profile):
+
+| File | Screen |
+|---|---|
+| `review-install-guide.png` | iOS install guide |
+| `review-install-warning.png` | "Continue in browser anyway" warning |
+| `pwa-home.png` | Home, empty, after the guide |
+| `review-home-data.png` | Home with the Android-exported portfolio |
+| `review-holdings.png` / `review-holdings-full.png` | Holdings, top and full list |
+| `review-add-form.png` | Add entry form |
+| `review-settings-light.png` | Settings, light (web backup rows) |
+| `review-settings-dark.png` | Settings, dark |
+| `review-home-dark.png` | Home, dark |
+| `offline-home.png` | Reload with the browser offline |
+| `desktop-width.png` | 480 px centred column on a wide window |
 
 ## Known limitations
 

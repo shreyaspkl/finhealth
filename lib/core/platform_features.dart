@@ -6,3 +6,4 @@ bool get isWebPlatform => impl.isWebPlatform;
 bool get supportsLocalNotifications => impl.supportsLocalNotifications;
 bool get isWebBackupNudgeEnabled => impl.isWebBackupNudgeEnabled;
 bool get shouldShowIosInstallGuide => impl.shouldShowIosInstallGuide;
+void dismissIosInstallGuide() => impl.dismissIosInstallGuide();

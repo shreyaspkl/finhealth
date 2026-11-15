@@ -124,3 +124,25 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Android regression:** 76 tests pass, `flutter analyze` clean, release APK builds. No Android behaviour was changed.
 - **Not done yet:** max-width shell, web PWA manifest/icon/iOS install guide, service-worker offline verification, full Playwright flow suite.
 
+
+## Web PWA — Phase 2 web parity
+
+- **Shared backup action:** `features/settings/backup_actions.dart` now owns export (JSON → platform saver → `last_backup_at` → snackbar) so Settings and the Home nudge cannot drift apart. Android keeps the same `file_picker` save dialog and the same wording.
+- **`last_backup_at` on `AppSettings`:** stored as ISO-8601 in the settings table/JSON and included in backups, so restoring on another device carries the date. Android does not display it.
+- **Wide-window layout:** `_AppViewport` in `app.dart` centres the phone UI in a 480 px column when the window is at least 600 px wide on web. Below that the phone layout is untouched; Android never hits this path.
+- **Parity scope:** the repo has no Insights screen, masked-amounts toggle in the app bar, trend-range switch or notification service yet (v1.1 Phases 6–8 were not implemented). Those flows are therefore not part of web parity; nothing was invented to fill the gap.
+- **Verified in Playwright WebKit (iPhone 14):** add entry, reload persistence, light/dark persistence, export download, restore dialog, and a backup round trip all pass with no console errors.
+
+## Web PWA — Phase 3 shell and iOS touches
+
+- **Icons:** one SVG source (`assets/branding/icon.html`) is rendered to a 1024 px PNG with headless Chrome, then downscaled with `System.Drawing` by `scripts/generate_web_icons.ps1` into 512/192 any + maskable, a 180 px `apple-touch-icon.png` and the favicon. The art is full-bleed (no transparency) because iOS applies its own mask; the maskable variants use the same full-bleed art.
+- **Manifest:** `name`/`short_name` FinHealth, `display: standalone`, `id`/`start_url`/`scope` = `./`, portrait, light background `#F5F7F6`, theme `#0F6B5C`. Relative `./` values keep install and scope correct for both `/` and `/<repo>/` base hrefs.
+- **Shell (`web/index.html`):** iOS tags (`apple-mobile-web-app-capable`, title, `status-bar-style=default`), `viewport-fit=cover`, light/dark `theme-color`, safe-area padding on `body`, `overscroll-behavior: none`, no tap highlight or touch callout, and a CSS-only pulsing dot removed on `flutter-first-frame` (15 s failsafe).
+- **Service worker:** Flutter 3.50's generated worker unregisters itself, so `scripts/build_web.ps1` strips `serviceWorkerSettings` from the generated `flutter_bootstrap.js`, deletes `flutter_service_worker.js`, and `index.html` registers the hand-written `service_worker.js`. It precaches `precache-manifest.json` (45 entries: shell, main.dart.js, CanvasKit, sqlite wasm/worker, icons, version.json), cache-first for assets, network-first for navigation with an offline `index.html` fallback, and old caches are pruned. Cache name `finhealth-v2` because v1 missed `version.json?cachebuster=…`.
+- **Install guide:** shown only when the UA is iOS (including iPadOS desktop UA with touch) **and** Safari **and** not `display-mode: standalone`. "Continue in browser anyway" reveals a one-line warning and a second button; dismissal is remembered in `sessionStorage` only. Desktop, Android Chrome and standalone launches never see it.
+- **Backup nudge:** on web only, Home shows one line — "Last backup: never / N days ago · Back up now" — when entries exist and the last backup is missing or ≥30 days old. Settings shows "Last backup: <date>" on web and both screens warn that backup files are unencrypted.
+- **Offline + network audit (WebKit):** after one online load the worker controls the page, an offline reload still renders Home, and the recorded request origins contain only the app origin (no CanvasKit, font, or script CDN requests).
+- **Fonts:** no remote font is loaded and ₹ renders correctly from the system font, so no font asset was added. This is a deliberate deviation from the plan's "bundle a font" item: bundling only matters if the platform font lacks the glyph, which iOS and Android system fonts do not. Recorded here instead of adding a ~300 KB unused asset.
+- **Verified in WebKit vs real iPhone:** Playwright WebKit is not iOS Safari. Screenshot flows, offline reload, storage persistence and the Android-exported backup import are automated. Standalone status-bar/safe areas, the real Add to Home Screen sheet, the on-screen keyboard covering fields, and iOS storage eviction can only be confirmed on a device (checklist in the plan, section 11).
+- **Seed for review:** the review data came from `web_tests/android-backup.json`, exported by the Android release build (10 holdings, 27 snapshots, ₹27,20,000). Restore on web reported "Restored 10 holdings and 27 snapshots".
+
