@@ -108,6 +108,9 @@ in Safari, add it to the Home Screen, and it runs full-screen and offline.
 # Build into build\web (local CanvasKit, custom offline worker, precache list)
 powershell -ExecutionPolicy Bypass -File scripts\build_web.ps1
 
+# For a GitHub Pages project site, build against the repo path instead:
+powershell -ExecutionPolicy Bypass -File scripts\build_web.ps1 -BaseHref /finhealth/
+
 # Serve the build locally (the service worker requires http(s), localhost is exempt)
 cd build\web
 python -m http.server 8080 --bind 127.0.0.1

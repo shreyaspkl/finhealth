@@ -146,3 +146,23 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Verified in WebKit vs real iPhone:** Playwright WebKit is not iOS Safari. Screenshot flows, offline reload, storage persistence and the Android-exported backup import are automated. Standalone status-bar/safe areas, the real Add to Home Screen sheet, the on-screen keyboard covering fields, and iOS storage eviction can only be confirmed on a device (checklist in the plan, section 11).
 - **Seed for review:** the review data came from `web_tests/android-backup.json`, exported by the Android release build (10 holdings, 27 snapshots, ₹27,20,000). Restore on web reported "Restored 10 holdings and 27 snapshots".
 
+
+## Web PWA — Phase 4 self-hosting, offline and update safety
+
+- **Host decision: GitHub Pages.** It is free for **public** repositories on GitHub Free; Pages for private repositories requires a paid plan. The site is therefore public and the source is public. There is no server-side data, so nothing private is published beyond the code.
+- **URL shape:** `https://<user>.github.io/<repo>/`, so the build must use `--base-href /<repo>/`. `scripts/build_web.ps1 -BaseHref /finhealth/` does this. The manifest uses relative `./` values for `id`, `start_url` and `scope`, so it resolves to the deployed path automatically.
+- **Verified locally at `/finhealth/`** (served with `python -m http.server` from a parent directory): manifest `scope`/`start_url` resolve to `/finhealth/`, the service worker scope is `/finhealth/`, offline reload works, the entry survives a full browser-profile restart (persistent WebKit profile), and every request stayed on the serving origin.
+- **`.nojekyll`** is copied into the build so GitHub Pages serves the compiled output verbatim instead of running Jekyll.
+- **Update safety (important):** Pages ignores `_headers`, so files are served with its default `max-age=600`. A cache-first worker with a fixed cache name would keep serving the previous `main.dart.js` indefinitely. `build_web.ps1` now derives the cache name from a SHA-256 of the compiled bundle (`finhealth-<8 hex>`), so every deploy changes the worker bytes, installs a fresh cache and deletes the previous one. Navigation stays network-first with an offline `index.html` fallback, so `index.html` picks up a new deploy within Pages' 10-minute window.
+- **Network audit is enforced:** `web_tests/phase4_check.js` records every request origin and fails unless it is exactly the app origin. It also asserts the manifest scope, service-worker scope, offline reload, restart persistence and that the exported backup contains the entry.
+- **Pages limits (free):** 1 GB published site, ~100 GB/month soft bandwidth, ~10 builds/hour. This build is ~8 MB, so size is not a concern.
+- **Not verified:** TLS, real GitHub Pages headers/CDN behaviour and the installed-app flow require the deploy and a real iPhone.
+
+## Web PWA — Phase 5 test hardening
+
+- **Large data:** `web_tests/phase5_check.js` generates a 200-holding backup with 36 monthly snapshots (3 years), imports it through the real restore dialog, and asserts the net worth. Import took ~5.6 s, a full reload with the data took ~7.5 s, and holdings render correctly.
+- **Storage headroom:** `navigator.storage.estimate()` reported ~44 MB used of a 1 GB quota in WebKit. That number includes the CanvasKit and sqlite wasm caches, not just the database, so a real portfolio is far below it.
+- **Bad file handling:** a JSON file with the wrong `app` marker is rejected with "This file is not a FinHealth backup." and no data change — the suite re-exports afterwards and still counts 200 entries.
+- **Android-export → web-import** was verified earlier in the review pass with the real backup from the release APK (10 holdings, 27 snapshots, ₹27,20,000). It is kept as `web_tests/android-backup.json`.
+- **Coverage note:** Playwright cannot drive every Flutter widget (no wheel in mobile WebKit, canvas-rendered lists, semantics needed for text). Verified flows are add, persistence, theme, export, restore, bad-file rejection, offline, restart, install guide and the layout captures; delete-with-undo, search/sort and masking/Insights are either untested here or absent from the repo.
+
