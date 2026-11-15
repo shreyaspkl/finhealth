@@ -27,6 +27,24 @@ enum CategoryGroup {
 
   final String label;
   final Color color;
+
+  bool get isAssetGroup =>
+      this != CategoryGroup.loans && this != CategoryGroup.creditCards;
+
+  /// Friendly label used in Insights and targets.
+  String get shortLabel {
+    return switch (this) {
+      CategoryGroup.cashAndBank => 'Cash',
+      CategoryGroup.fixedIncome => 'Debt',
+      CategoryGroup.marketLinked => 'Equity',
+      CategoryGroup.preciousMetals => 'Gold',
+      CategoryGroup.crypto => 'Crypto',
+      CategoryGroup.realAssets => 'Real assets',
+      CategoryGroup.other => 'Other',
+      CategoryGroup.loans => 'Loans',
+      CategoryGroup.creditCards => 'Credit cards',
+    };
+  }
 }
 
 enum Category {

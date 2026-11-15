@@ -17,11 +17,14 @@ DateTime? parseDateKey(Object? value) {
 
 /// Adds calendar months, clamping the day to the target month's length.
 DateTime addMonthsClamped(DateTime date, int months) {
-  final targetMonthIndex = date.month - 1 + months;
-  final year = date.year + (targetMonthIndex ~/ 12);
-  final month = (targetMonthIndex % 12) + 1;
-  final lastDay = DateTime(year, month + 1, 0).day;
-  return DateTime(year, month, math.min(date.day, lastDay));
+  // DateTime normalizes out-of-range months, including negative values.
+  final firstOfTarget = DateTime(date.year, date.month + months, 1);
+  final lastDay = DateTime(firstOfTarget.year, firstOfTarget.month + 1, 0).day;
+  return DateTime(
+    firstOfTarget.year,
+    firstOfTarget.month,
+    math.min(date.day, lastDay),
+  );
 }
 
 /// Whole months between two dates, measured on their day-of-month.

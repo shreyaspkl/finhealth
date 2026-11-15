@@ -207,4 +207,3 @@ class ThemeModeNotifier extends AsyncNotifier<ThemeMode> {
     await ref.read(settingsStoreProvider).writeThemeMode(mode.name);
   }
 }
-

@@ -112,4 +112,3 @@ Metal? _metalForCategory(Category category) {
     _ => null,
   };
 }
-

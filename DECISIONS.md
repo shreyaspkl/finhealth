@@ -57,3 +57,16 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **App version is read at runtime** via `package_info_plus` (with compile-time constants as a fallback). Settings shows `1.1.0 (2)`.
 - **Kotlin incremental compilation is disabled** (`kotlin.incremental=false`) because the Windows build repeatedly failed while closing the plugin's incremental cache. This is a build-environment workaround, not app behavior.
 - **A fresh install creates a zero snapshot on first start** because the startup refresh always runs. The first entry save overwrites today's row, so no spurious trend point survives once the user starts.
+
+## v1.1 Phase 2 — calculation engine
+
+- **FD/RD vector chosen and independently verified.** FD: ₹1,00,000 at 7% for 1 year = **₹1,07,185.90** (quarterly compounding). RD: ₹5,000/month at 7% for 12 months (15 Jan 2025 → 15 Jan 2026) = **₹62,320.04**; the same RD at 15 Jul 2025 (7 instalments paid) = **₹35,611.21** with invested ₹35,000. Tests use ±₹1 tolerance. These figures were checked with an independent Python calculation, not only by the Dart implementation.
+- **RD first instalment is on the start date**, monthly thereafter, each compounding quarterly from its deposit date. The maturity date caps the value.
+- **Loan vector:** ₹10,00,000 at 9% for 240 months → EMI **₹8,997.26**; reverse from that EMI returns exactly 240 months. EMI ≤ monthly interest returns a warning and no payoff date. Payoff date uses `ceil(months)` so the date is the month the loan finishes.
+- **CAGR/XIRR are pure functions.** The standard spreadsheet XIRR vector returns **0.373362535**; ₹1,00,000 → ₹1,21,000 over exactly 2 years returns **10.00%**. Holdings under 365 days are never annualised, and portfolio XIRR reports how many investments were used.
+- **Trend ranges are step functions.** The series starts at the range boundary with the last earlier snapshot (if one exists), includes sparse snapshots, and always replaces today with the live effective net worth. If a 1Y range has no snapshot before the boundary, it starts at the first in-range point rather than inventing a value at the boundary.
+- **Month-on-month change includes contributions**, not just market movement. It uses the last snapshot on or before the same day one month earlier; percentage is hidden if that base is ≤ 0.
+- **Health score:** emergency 40% (≥6 months full, linear to 0), debt-to-asset 30% (≤20% full, ≥60% zero), diversification 30% (largest investable group ≤50% full, ≥90% zero). Missing monthly expenses drops and rescales the emergency component; no liabilities gets full debt marks; no investable assets skips diversification. Real assets are excluded from investable allocation by default.
+- **Staleness:** manual entries use `value_updated_at`; weight entries use the metal rate timestamp; accrual entries are never stale. Missing metal rates count as stale.
+- **Allocation vs target** compares actual effective investable percentages with targets, reports drift in percentage points, flags ≥5 pp and converts drift to rupees against the investable total.
+
