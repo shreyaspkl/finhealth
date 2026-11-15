@@ -31,3 +31,17 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **iOS target scaffolded, not verified.** `flutter create --platforms=ios` generated the Xcode project with bundle ID `com.shreyas.finhealth`, display name FinHealth, and deployment target iOS 15.0. Windows has no `flutter build ios` command and no iOS Simulator, so it could not be compiled here. The shared code is platform-agnostic and `sqflite` supports iOS; the open item is iOS backup exclusion (Android has it) and Mac/Apple signing.
 - **iOS backup caveat:** iOS still needs `NSURLIsExcludedFromBackupKey` on the database/theme files to match Android's `allowBackup="false"`. This is documented in `docs/ios.md` and should be added when a Mac is available for testing.
 
+
+---
+
+## v1.1 audit (Phase 0)
+
+**Verified baseline:** package `com.shreyas.finhealth`, version `1.0.0+1`, minSdk 24, target/compileSdk 36, debug-signed release APK, `allowBackup=false`, no `INTERNET` in the release manifest. `flutter analyze` clean; 27 tests pass. Emulator `finhealth_pixel` boots and the v1.0.0 app is installed. DB schema is v1 with `entries` + `snapshots`; snapshots are upserted in the same transaction as entry writes. Theme is in `finhealth_theme.txt`. Export copies JSON to the clipboard. Sample data is debug-only. Screens: Home, Holdings, Add/Edit, Settings; 3-tab bottom bar. Material imports use `package:material_ui/material_ui.dart` (Flutter 3.50 template), not `flutter/material.dart`.
+
+**Gaps against the v1.1 plan:**
+- DB has no v2 columns, `rates` or `settings` tables and no `onUpgrade`.
+- Totals/snapshots still use `current_value` only; no `effectiveValue`.
+- No backup file/restore, file picker, runtime app version, insights, notifications, search/filter/stale logic, masking, FD/RD/loan/metal fields, tags, icon/splash.
+- Release is signed with the debug key; v1.1 must keep that signature for in-place upgrade. Phase 10 remains on hold.
+- iOS folder exists from earlier work. It is **not touched** in v1.1.
+- The v1.0.0 APK is at `C:\Users\Shreyas\Downloads\FinHealth-1.0.0.apk` for the upgrade test.
