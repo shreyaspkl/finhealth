@@ -43,7 +43,7 @@ final entryRepositoryProvider = Provider<EntryRepository>((ref) {
 });
 
 final settingsStoreProvider = Provider<SettingsStore>((ref) {
-  return SettingsStore();
+  return createSettingsStore(ref.watch(databaseProvider));
 });
 
 final backupServiceProvider = Provider<BackupService>((ref) {

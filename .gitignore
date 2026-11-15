@@ -46,3 +46,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Web test tooling
+/web_tests/node_modules/
+/web_tests/test-results/
+/web_tests/playwright-report/

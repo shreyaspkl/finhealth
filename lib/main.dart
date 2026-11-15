@@ -6,10 +6,12 @@ import 'data/database.dart';
 import 'data/entry_repository.dart';
 import 'data/rates_repository.dart';
 import 'data/snapshot_repository.dart';
+import 'data/web_database.dart';
 import 'state/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  configureWebDatabase();
   final database = await openFinHealthDatabase();
 
   // Weight and accrual values drift between edits. Refresh today's snapshot

@@ -96,3 +96,16 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Sample data v2** now has 14 entries, 2 metal rates (silver deliberately 45 days old), 13 monthly snapshots, allocation targets, monthly expenses, tags and stale manual rows. Accrual/weight entries cache effective values at seed time; the snapshot is generated from effective totals.
 - **Screenshots for the Phase 5 review stop** are in `screenshots/v1.1_phase5/`.
 
+
+## Web PWA — Phase 0 audit and spike
+
+- **Actual repo baseline is v1.1 Phases 0–5, not the full v1.1.** Insights, masking, trend ranges and local notifications do not exist yet. The web build therefore implements parity for the screens/features that actually exist (Home, Holdings, Add/Edit, Settings, backup, FD/RD/loans/metals, tags). The plan's Insights/masking/notification items are recorded as not applicable yet rather than invented for web.
+- **Web storage decision: `sqflite_common_ffi_web` 1.2.2 with IndexedDB.** It keeps the same SQL, schema and v1→v2 migrations. The worker (`sqflite_sw.js`, 262,764 bytes) and `sqlite3.wasm` (748,686 bytes) ship in `web/` and are served from our own origin. The app sets `databaseFactory = databaseFactoryFfiWeb` before opening the DB.
+- **Wasm provenance:** GitHub throttled the setup download to ~100 B/s. The exact 748,686-byte `sqlite3-3.6.0/sqlite3.wasm` release asset was fetched through a build-time mirror (`ghfast.top`); SHA-256 `13D3F11D05B39BA0618A7115FB41640A5D48B6300F5D3F325F554B42BD6688A4`. It is served locally at runtime; no runtime request goes to GitHub or the mirror.
+- **Spike verified in Playwright WebKit with an iPhone 14 profile:** the app loaded, opened the DB, created the IndexedDB database `sqflite_databases`, persisted it across a reload, rendered ₹ correctly, and produced no console/page errors. Screenshots: `screenshots/web/spike-first-load.png`, `screenshots/web/spike-reload.png`.
+- **Theme storage split:** Android keeps the existing `finhealth_theme.txt`; web stores the theme in the SQLite `settings` table (`theme_mode`). Conditional imports keep `dart:io` out of the web build and keep Android behavior unchanged.
+- **Web platform added only.** `flutter create --platforms web .`; `ios/` was not touched.
+- **Web build command:** `flutter build web --release --no-web-resources-cdn --base-href /` (3.2 MB `main.dart.js`, local CanvasKit, local sqflite wasm/worker).
+- **Playwright tooling:** npm/npx are blocked by the PowerShell execution policy, so commands run via `cmd /c`. WebKit installed successfully. `web_tests/` holds the tooling; `node_modules` is ignored.
+- **Not done yet:** web backup download/import abstraction, iOS install guide, PWA icon/manifest polish, service worker/offline verification, app-wide max-width shell, any remaining web parity fixes.
+
