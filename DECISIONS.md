@@ -70,3 +70,29 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Staleness:** manual entries use `value_updated_at`; weight entries use the metal rate timestamp; accrual entries are never stale. Missing metal rates count as stale.
 - **Allocation vs target** compares actual effective investable percentages with targets, reports drift in percentage points, flags ≥5 pp and converts drift to rupees against the investable total.
 
+
+## v1.1 Phases 3–5 — backup, form v2 and holdings
+
+### Phase 3 — backup and restore
+- **Real file backup via SAF (file_picker 13).** `saveFile` writes the JSON through the system document picker; `pickFile` reads it. No storage permission is required. The old clipboard export is removed.
+- **Format v2:** `app`, `schemaVersion: 2`, `appVersion`, `exportedAt`, `entries`, `snapshots`, `rates`, `settings`. Legacy v1 clipboard files (`app: 'FinHealth'`, no schemaVersion) import with defaults.
+- **Validation happens before any write.** Unknown app, malformed JSON, duplicate IDs, malformed rows and future schema versions are rejected with friendly messages; existing data is untouched.
+- **Restore is one transaction** (delete entries/snapshots/rates/settings, insert backup rows), then today's snapshot is recomputed from effective values. The theme text file is deliberately not touched. A warning states backups are unencrypted.
+- **Round-trip, legacy, corrupt and newer-schema cases are unit-tested**; export and restore were exercised on the emulator through the actual Android file picker.
+
+### Phase 4 — entry form v2
+- **FD/RD default to auto-calculate; gold/silver default to by-weight.** Manual remains available for every category. The form is still one screen with category-driven sections.
+- **FD/RD** show principal/instalment, rate, start/maturity, live accrued value, estimated maturity and reminder switch. Values are labelled "Estimated"; banks can round differently.
+- **Loans** support either entering the EMI or the months left; the other value, payoff date and total interest update live. An EMI that cannot cover monthly interest shows a warning and blocks saving.
+- **Gold/silver** weight mode shows grams, the shared metal rate, invested amount, start date and live value. The rate sheet is shared with Settings (to be wired into Settings in a later phase).
+- **Tags** (Owner, Purpose) and notes live under a collapsed "More details" section. Editing only tags/notes preserves `value_updated_at`.
+- **Value confirmation** changes only when value-related fields change. A stale marker can be cleared from Holdings without editing the value.
+- **Validation:** name and positive value, required principal/instalment, rate 0–100, maturity after start, positive grams/months, metal rate present, loan warning. Amount fields keep live Indian grouping.
+
+### Phase 5 — holdings
+- **Search/sort/filter:** app-bar search (name, category, notes, owner/purpose labels), seven sort modes, owner/purpose/stale filters, active filter chips and a dedicated no-results state. Default remains grouped with subtotals; other sorts are flat.
+- **Row details:** FD/RD show rate and maturity; metals show grams and rate/g; loans show EMI and payoff; other entries show category. Annualised p.a. is shown only after 365 days. Dates use compact `d MMM yy` labels to avoid truncation.
+- **Stale rules:** manual uses `value_updated_at`; weight uses the metal rate timestamp; accrual is never stale. Stale rows use a soft amber clock and an action: "Still correct" for manual, "Update rate" for weight (more correct than confirming a value whose rate is old).
+- **Sample data v2** now has 14 entries, 2 metal rates (silver deliberately 45 days old), 13 monthly snapshots, allocation targets, monthly expenses, tags and stale manual rows. Accrual/weight entries cache effective values at seed time; the snapshot is generated from effective totals.
+- **Screenshots for the Phase 5 review stop** are in `screenshots/v1.1_phase5/`.
+

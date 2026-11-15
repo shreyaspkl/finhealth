@@ -1,154 +1,329 @@
+import 'dart:convert';
 import 'dart:math' as math;
 
 import 'package:sqflite/sqflite.dart';
 import 'package:uuid/uuid.dart';
 
 import '../core/categories.dart';
+import '../core/dates.dart';
+import '../domain/effective_value.dart';
 import '../domain/entry.dart';
+import '../domain/loan.dart';
+import '../domain/metal_rate.dart';
+import '../domain/net_worth_summary.dart';
 import '../domain/snapshot.dart';
+import '../domain/tags.dart';
 
-/// Debug-only fixture that matches the screenshot brief. It replaces all
+/// Debug-only fixture that makes every v1.1 feature visible. It replaces all
 /// existing data. Never call this from a release build.
 abstract final class SampleData {
-  static const List<
-    ({String name, Category category, double value, double? invested})
-  >
-  _seed = [
-    (
-      name: 'HDFC Savings',
-      category: Category.savingsAccount,
-      value: 240000,
-      invested: null,
-    ),
-    (
-      name: 'HDFC FD',
-      category: Category.fixedDeposit,
-      value: 500000,
-      invested: 450000,
-    ),
-    (name: 'PPF — SBI', category: Category.ppf, value: 310000, invested: null),
-    (
-      name: 'Nifty 50 Index Fund',
-      category: Category.mutualFunds,
-      value: 680000,
-      invested: 550000,
-    ),
-    (
-      name: 'Zerodha Holdings',
-      category: Category.stocks,
-      value: 220000,
-      invested: 250000,
-    ),
-    (
-      name: 'Gold — 22K jewellery',
-      category: Category.gold,
-      value: 160000,
-      invested: null,
-    ),
-    (
-      name: 'CoinDCX portfolio',
-      category: Category.crypto,
-      value: 45000,
-      invested: 30000,
-    ),
-    (
-      name: 'Plot — Kanakapura',
-      category: Category.plot,
-      value: 1800000,
-      invested: null,
-    ),
-    (
-      name: 'Home loan — HDFC',
-      category: Category.homeLoan,
-      value: 1200000,
-      invested: null,
-    ),
-    (
-      name: 'HDFC credit card',
-      category: Category.creditCard,
-      value: 35000,
-      invested: null,
-    ),
-  ];
-
   static Future<void> load(Database db) async {
     final now = DateTime.now();
-    final entries = _buildEntries(now);
-    final totalAssets = entries
-        .where((entry) => entry.isAsset)
-        .fold(0.0, (sum, entry) => sum + entry.currentValue);
-    final totalLiabilities = entries
-        .where((entry) => !entry.isAsset)
-        .fold(0.0, (sum, entry) => sum + entry.currentValue);
+    final today = dateOnly(now);
+    final rates = _rates(today);
+    final rateMap = {for (final rate in rates) rate.metal.id: rate.perGram};
+    final entries = _entries(today, rateMap, now);
+    final summary = NetWorthSummary.fromEntries(
+      entries,
+      rates: rateMap,
+      today: today,
+    );
 
     await db.transaction((txn) async {
       await txn.delete('entries');
       await txn.delete('snapshots');
+      await txn.delete('rates');
+      await txn.delete('settings');
+
+      for (final rate in rates) {
+        await txn.insert('rates', rate.toMap());
+      }
       for (final entry in entries) {
         await txn.insert('entries', entry.toMap());
       }
       for (final snapshot in _buildSnapshots(
-        totalAssets: totalAssets,
-        totalLiabilities: totalLiabilities,
-        today: now,
+        totalAssets: summary.totalAssets,
+        totalLiabilities: summary.totalLiabilities,
+        today: today,
       )) {
         await txn.insert('snapshots', snapshot.toMap());
+      }
+      for (final setting in _settings().entries) {
+        await txn.insert('settings', {
+          'key': setting.key,
+          'value': jsonEncode(setting.value),
+        });
       }
     });
   }
 
-  static List<Entry> _buildEntries(DateTime now) {
-    const uuid = Uuid();
-    final createdAt = now.subtract(const Duration(days: 210));
+  static List<MetalRate> _rates(DateTime today) {
     return [
-      for (final seed in _seed)
-        Entry(
-          id: uuid.v4(),
-          name: seed.name,
-          category: seed.category,
-          currentValue: seed.value,
-          investedAmount: seed.invested,
-          createdAt: createdAt,
-          updatedAt: now,
-        ),
+      MetalRate(metal: Metal.gold, perGram: 7250, updatedAt: today),
+      MetalRate(
+        metal: Metal.silver,
+        perGram: 95,
+        updatedAt: today.subtract(const Duration(days: 45)),
+      ),
     ];
   }
 
-  /// Roughly six months of weekly points, trending up with a gentle wobble so
-  /// the line chart looks like a real net-worth history.
+  static List<Entry> _entries(
+    DateTime today,
+    Map<String, double> rates,
+    DateTime now,
+  ) {
+    const uuid = Uuid();
+    final createdAt = now.subtract(const Duration(days: 500));
+    final staleDate = now.subtract(const Duration(days: 45));
+    final fdMaturity = today.add(const Duration(days: 25));
+    final fdStart = addMonthsClamped(fdMaturity, -12);
+    final rdStart = addMonthsClamped(today, -10);
+    final rdMaturity = addMonthsClamped(rdStart, 12);
+    final loan = payoffFromMonths(
+      principal: 1200000,
+      annualRatePercent: 8.5,
+      months: 180,
+      today: today,
+    );
+
+    final entries = <Entry>[
+      Entry(
+        id: uuid.v4(),
+        name: 'HDFC Savings',
+        category: Category.savingsAccount,
+        currentValue: 240000,
+        startDate: DateTime(2020, 4, 1),
+        owner: OwnerTag.self,
+        purpose: PurposeTag.emergency,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Cash in hand',
+        category: Category.cashInHand,
+        currentValue: 15000,
+        owner: OwnerTag.joint,
+        valueUpdatedAt: staleDate,
+        createdAt: createdAt,
+        updatedAt: staleDate,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'HDFC FD',
+        category: Category.fixedDeposit,
+        currentValue: 0,
+        investedAmount: 500000,
+        valueMode: ValueMode.accrual,
+        startDate: fdStart,
+        maturityDate: fdMaturity,
+        interestRate: 7.1,
+        remind: true,
+        owner: OwnerTag.self,
+        purpose: PurposeTag.growth,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'RD — ICICI',
+        category: Category.recurringDeposit,
+        currentValue: 0,
+        valueMode: ValueMode.accrual,
+        startDate: rdStart,
+        maturityDate: rdMaturity,
+        interestRate: 6.8,
+        installmentAmount: 10000,
+        remind: true,
+        owner: OwnerTag.spouse,
+        purpose: PurposeTag.goal,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'PPF — SBI',
+        category: Category.ppf,
+        currentValue: 310000,
+        investedAmount: 240000,
+        startDate: DateTime(2020, 4, 1),
+        maturityDate: DateTime(2035, 4, 1),
+        interestRate: 7.1,
+        remind: true,
+        owner: OwnerTag.self,
+        purpose: PurposeTag.retirement,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'EPF',
+        category: Category.epf,
+        currentValue: 700000,
+        startDate: DateTime(2015, 4, 1),
+        valueUpdatedAt: staleDate,
+        owner: OwnerTag.self,
+        purpose: PurposeTag.retirement,
+        createdAt: createdAt,
+        updatedAt: staleDate,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Nifty 50 Index Fund',
+        category: Category.mutualFunds,
+        currentValue: 680000,
+        investedAmount: 550000,
+        startDate: DateTime(2023, 6, 1),
+        owner: OwnerTag.self,
+        purpose: PurposeTag.growth,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Zerodha Holdings',
+        category: Category.stocks,
+        currentValue: 220000,
+        investedAmount: 250000,
+        startDate: DateTime(2026, 6, 1),
+        owner: OwnerTag.self,
+        purpose: PurposeTag.growth,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Gold — 50 g',
+        category: Category.gold,
+        currentValue: 0,
+        investedAmount: 300000,
+        valueMode: ValueMode.weight,
+        quantityGrams: 50,
+        startDate: DateTime(2022, 10, 1),
+        owner: OwnerTag.spouse,
+        purpose: PurposeTag.other,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Silver — 500 g',
+        category: Category.silver,
+        currentValue: 0,
+        investedAmount: 45000,
+        valueMode: ValueMode.weight,
+        quantityGrams: 500,
+        startDate: DateTime(2024, 1, 1),
+        owner: OwnerTag.family,
+        purpose: PurposeTag.other,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'CoinDCX portfolio',
+        category: Category.crypto,
+        currentValue: 45000,
+        investedAmount: 30000,
+        startDate: DateTime(2024, 11, 1),
+        owner: OwnerTag.self,
+        purpose: PurposeTag.growth,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Plot — Kanakapura',
+        category: Category.plot,
+        currentValue: 1800000,
+        startDate: DateTime(2018, 1, 1),
+        owner: OwnerTag.joint,
+        purpose: PurposeTag.goal,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'Home loan — HDFC',
+        category: Category.homeLoan,
+        currentValue: 1200000,
+        interestRate: 8.5,
+        emi: loan?.emi,
+        maturityDate: loan?.payoffDate,
+        owner: OwnerTag.self,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+      Entry(
+        id: uuid.v4(),
+        name: 'HDFC credit card',
+        category: Category.creditCard,
+        currentValue: 35000,
+        owner: OwnerTag.self,
+        createdAt: createdAt,
+        updatedAt: now,
+      ),
+    ];
+
+    return [
+      for (final entry in entries)
+        if (entry.valueMode != ValueMode.manual)
+          entry.copyWith(
+            currentValue: effectiveValue(entry, rates, today: today),
+          )
+        else
+          entry,
+    ];
+  }
+
   static List<Snapshot> _buildSnapshots({
     required double totalAssets,
     required double totalLiabilities,
     required DateTime today,
   }) {
     final snapshots = <Snapshot>[];
-    final endOfDay = DateTime(today.year, today.month, today.day);
-
-    for (var weeksAgo = 26; weeksAgo >= 1; weeksAgo--) {
-      final progress = 1 - weeksAgo / 27;
+    for (var monthsAgo = 12; monthsAgo >= 1; monthsAgo--) {
+      final progress = 1 - monthsAgo / 13;
       final factor =
-          0.80 + (0.20 * progress) + (math.sin(weeksAgo * 0.8) * 0.006);
+          0.80 + (0.20 * progress) + (math.sin(monthsAgo * 0.9) * 0.006);
       final assets = _round2(totalAssets * factor);
       final liabilities = _round2(
         totalLiabilities * (1 + 0.03 * (1 - progress)),
       );
       snapshots.add(
         Snapshot.fromTotals(
-          date: endOfDay.subtract(Duration(days: weeksAgo * 7)),
+          date: addMonthsClamped(today, -monthsAgo),
           totalAssets: assets,
           totalLiabilities: liabilities,
         ),
       );
     }
-
     snapshots.add(
       Snapshot.fromTotals(
-        date: endOfDay,
+        date: today,
         totalAssets: totalAssets,
         totalLiabilities: totalLiabilities,
       ),
     );
     return snapshots;
+  }
+
+  static Map<String, Object?> _settings() {
+    return {
+      'allocation_targets': {
+        'cashAndBank': 10.0,
+        'fixedIncome': 25.0,
+        'marketLinked': 45.0,
+        'preciousMetals': 15.0,
+        'crypto': 5.0,
+        'realAssets': 0.0,
+      },
+      'exclude_real_assets_from_allocation': true,
+      'monthly_expenses': 85000.0,
+      'amounts_hidden': false,
+      'notifications_enabled': true,
+    };
   }
 
   static double _round2(double value) => (value * 100).round() / 100;

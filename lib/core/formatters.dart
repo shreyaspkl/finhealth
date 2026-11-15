@@ -114,6 +114,26 @@ String formatFullDate(DateTime date) {
   return '${date.day} ${_monthNames[date.month - 1]} ${date.year}';
 }
 
+/// Short date with a two-digit year, e.g. `12 Sep 26`.
+String formatShortDateWithYear(DateTime date) {
+  final year = date.year.toString().substring(2);
+  return '${date.day} ${_monthNames[date.month - 1]} $year';
+}
+
+/// Human relative age for the value-updated label.
+String relativeUpdated(DateTime date, DateTime now) {
+  final days = DateTime(
+    now.year,
+    now.month,
+    now.day,
+  ).difference(DateTime(date.year, date.month, date.day)).inDays;
+  if (days <= 0) return 'today';
+  if (days == 1) return '1d ago';
+  if (days < 30) return '${days}d ago';
+  if (days < 365) return '${days ~/ 30} mo ago';
+  return '${days ~/ 365} yr ago';
+}
+
 /// Three-letter month label for chart axes.
 String monthLabel(DateTime date) => _monthNames[date.month - 1];
 

@@ -9,19 +9,33 @@ No account, no backend, no analytics, no network calls. Financial data stays in
 an app-private SQLite database on the device. Android's OS-level auto-backup and
 device-transfer of app data are disabled (`allowBackup="false"`).
 
-## What is in this MVP
+## v1.1 status
 
-- **Home** — net-worth hero amount, assets and liabilities cards, net-worth
-  trend line chart, allocation donut with legend.
-- **Holdings** — assets/liabilities toggle, grouped list with subtotals,
-  gain/loss chips, tap to edit, swipe left to delete with undo.
-- **Add / Edit** — asset/liability toggle, category picker, name, current value,
-  optional invested amount (assets), notes, live Indian digit grouping and
-  inline validation.
-- **Settings** — System/Light/Dark theme (persisted), JSON export to the
-  clipboard, delete-all with confirmation, app version, privacy note.
-- **Snapshots** — every create/update/delete recomputes totals and upserts
-  today's snapshot automatically.
+Phases **0–5** are implemented: DB v2 migration, effective values, the pure
+calculation engine, file backup/restore, the category-driven entry form, and the
+upgraded Holdings screen. **Phase 6 onward is still pending**: Home ranges and
+masking, Insights, reminders/notifications, and the new icon/splash. The app
+still runs end-to-end on the v1.0.0 data it upgrades in place.
+
+## What is in this build
+
+- **Home** — net-worth hero amount, assets/liabilities cards, trend line chart,
+  allocation donut with legend. (v1.1 range/masking changes are pending.)
+- **Holdings** — search, seven sort modes, owner/purpose/stale filters,
+  grouped subtotals, effective values, FD/RD/metal/loan details, stale markers,
+  "Still correct", annualised p.a. after one year, swipe delete with undo.
+- **Add / Edit** — category-driven form with FD/RD auto-calculation, loan
+  EMI/tenure calculator, gold/silver by grams with a shared rate sheet, tags,
+  reminders, notes, live Indian grouping and inline validation.
+- **Backup** — export a JSON file through the system picker and restore one
+  transactionally, including legacy v1 JSON.
+- **Settings** — System/Light/Dark theme (persisted), monthly expenses and
+  targets storage, file backup/restore, delete-all, runtime app version.
+- **Snapshots** — every create/update/delete recomputes effective totals and
+  upserts today's snapshot; the snapshot also refreshes on app start and after a
+  metal-rate change.
+- **Not in this build yet:** Insights, Home trend ranges and masking, local
+  maturity notifications, launcher icon/splash, production signing.
 
 ## Requirements
 
@@ -92,16 +106,17 @@ flutter test
 ```
 
 The test suite covers INR formatting (including live input grouping), the net
-worth and allocation maths, and SQLite repository CRUD / snapshot / persistence
-behaviour. Repository tests use `sqflite_common_ffi` with an in-memory database,
-so they run on the desktop VM.
+worth and allocation maths, FD/RD/loan/returns/health-score calculations, the
+v1→v2 migration, the backup round trip, and SQLite repository CRUD /
+persistence. There are currently **76 tests**. Repository tests use
+`sqflite_common_ffi` with an in-memory database, so they run on the desktop VM.
 
 ## Demo data
 
 In a debug build, open **Settings → Load sample data**. This replaces all local
-data with the sample Indian portfolio (10 entries) and six months of weekly
-snapshots so the trend chart has something to show. It is hidden in release
-builds.
+data with a richer Indian portfolio (14 entries), 12 months of monthly
+snapshots, gold/silver rates, allocation targets and monthly expenses so every
+implemented feature is visible. It is hidden in release builds.
 
 ## Project layout
 
@@ -109,17 +124,18 @@ builds.
 lib/
   main.dart                 # opens the DB, injects it into Riverpod
   app.dart                  # MaterialApp, theme mode, navigation shell
-  core/                     # theme, formatters, categories, empty state
-  data/                     # SQLite, repositories, settings file, sample seed
-  domain/                   # Entry, Snapshot, NetWorthSummary, allocation
+  core/                     # theme, formatters, categories, dates, constants
+  data/                     # SQLite v2, migrations, repositories, backup, sample
+  domain/                   # models + pure FD/RD/loan/returns/health/trend maths
   state/                    # Riverpod providers and async notifiers
   features/
-    home/                   # dashboard, charts
-    holdings/               # grouped assets/liabilities list
-    entry_form/             # add/edit form
-    settings/               # theme, export, delete, about
-test/                       # formatters, net-worth maths, repository CRUD
-screenshots/                # verified emulator captures
+    home/                   # dashboard, charts (v1.1 upgrades pending)
+    holdings/               # search/sort/filter, stale states, details
+    entry_form/             # category-driven add/edit form
+    settings/               # backup, theme, metal-rate sheet, about
+test/                       # formatters, maths, migration, backup, repository
+screenshots/                # v1.0 captures + v1.1_phase5 review captures
+docs/                       # architecture and iOS notes
 DECISIONS.md                # running log of trade-offs
 ```
 
@@ -137,18 +153,27 @@ The full layered architecture and read/write data flow are in
 
 ## Data model
 
-Two SQLite tables, exactly as specified:
+SQLite v2 (migrated in place from v1 without recreating tables):
 
-- `entries` — id, name, category, type (`asset`/`liability`), current value,
-  optional invested amount, notes, created/updated timestamps.
+- `entries` — id, name, category, type (`asset`/`liability`), cached current
+  value, optional invested amount, notes, timestamps, plus value mode
+  (`manual`/`weight`/`accrual`), value-confirmed date, start/maturity dates,
+  interest rate, RD instalment, grams, EMI, reminder flag and owner/purpose tags.
 - `snapshots` — `yyyy-MM-dd` primary key, total assets, total liabilities, net
   worth. One row per day, upserted inside the same transaction as entry changes.
+- `rates` — metal (`gold`/`silver`), rupees per gram, updated timestamp.
+- `settings` — JSON-encoded preference values (targets, expenses, masking,
+  notification switch, real-asset exclusion).
 
-The entry type is derived from the category, so an asset can never be saved as a
-liability by mistake. Money is stored as `REAL`/`double` and displayed rounded to
-two decimals (whole rupees when there are no paise).
+The source of truth for display/totals is `effectiveValue(entry, rates, today)`:
+manual uses the cached value, weight uses grams × rate, and FD/RD accrue. The
+entry type is derived from the category. Money is stored as `REAL`/`double` and
+displayed rounded (whole rupees when there are no paise). The theme choice stays
+in `finhealth_theme.txt`.
 
 ## Screenshots
+
+v1.0 baseline captures:
 
 | File | Screen |
 |---|---|
@@ -164,14 +189,35 @@ two decimals (whole rupees when there are no paise).
 | `screenshots/10_small_home.png` | 720×1280 small-screen check |
 | `screenshots/11_small_holdings.png` | Small-screen holdings check |
 
+v1.1 Phase 5 review captures (`screenshots/v1.1_phase5/`):
+
+| File | Screen |
+|---|---|
+| `01_add_fd_auto.png` | FD auto-calculation, reminder and maturity estimate |
+| `02_add_loan_emi.png` | Loan EMI → payoff calculation |
+| `03_add_loan_months.png` | Loan months → EMI calculation |
+| `04_add_gold_weight.png` | Gold by grams with rate and live value |
+| `05_holdings_default.png` | Default grouped holdings with stale rows |
+| `06_holdings_sorted.png` | Flat value sort |
+| `07_holdings_filtered_stale.png` | Stale filter and actions |
+| `08_holdings_stale_scroll.png` | Metals, crypto and real assets |
+| `09_holdings_liabilities.png` | Liabilities with loan payoff |
+| `10_search_no_results.png` | Search empty state |
+| `11_settings_backup.png` | Backup/restore settings |
+
 ## Known limitations
 
 - **Android only verified.** The iOS target exists in `ios/` and uses the same
   Dart code, but it has not been compiled because this machine is Windows. See
   [`docs/ios.md`](docs/ios.md) for the Mac/cloud-Mac/TestFlight paths.
 - Valuations are manual; there are no live prices, bank/broker links, or SMS
-  parsing.
-- Single currency (INR), no goals/budgets, no biometric lock or cloud backup.
+  parsing. Metal rates are user-entered.
+- Single currency (INR). No goals/budgets, biometric lock or cloud backup.
 - Amounts are `double`; integer paise would be stricter for future aggregation.
 - Extreme small screens (below ~280 dp) truncate long holding names; there is no
   overflow, and all amounts remain legible.
+- Backup JSON is unencrypted; the restore UI warns about this.
+- Insights, Home range/masking upgrades, local notifications and the launcher
+  icon/splash are Phase 6+ work and are not in this build yet.
+- Debug/profile APKs still include Flutter's tooling `INTERNET` permission; the
+  release manifest does not.

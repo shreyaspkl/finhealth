@@ -102,6 +102,14 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
     await _reload();
   }
 
+  /// Marks a stale manual value as still correct without changing the amount.
+  Future<void> confirmValue(Entry entry) async {
+    await ref
+        .read(entryRepositoryProvider)
+        .update(entry.copyWith(valueUpdatedAt: DateTime.now()));
+    await _reload();
+  }
+
   Future<void> deleteAll() async {
     await ref.read(entryRepositoryProvider).deleteAllData();
     state = const AsyncData([]);
