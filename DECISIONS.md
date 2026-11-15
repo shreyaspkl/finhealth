@@ -109,3 +109,18 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Playwright tooling:** npm/npx are blocked by the PowerShell execution policy, so commands run via `cmd /c`. WebKit installed successfully. `web_tests/` holds the tooling; `node_modules` is ignored.
 - **Not done yet:** web backup download/import abstraction, iOS install guide, PWA icon/manifest polish, service worker/offline verification, app-wide max-width shell, any remaining web parity fixes.
 
+
+## Web PWA — Phase 1 platform abstraction
+
+- **One gate per concern, no UI-level `kIsWeb`:**
+  - `data/web_database.dart` installs the IndexedDB SQLite factory on web, no-op on Android.
+  - `data/settings_store.dart` selects the Android text file or the web `settings` table implementation.
+  - `data/backup_files.dart` selects FilePicker on Android or Blob/FilePicker on web.
+  - `core/platform_features.dart` hides notification-related UI on web.
+- **Backup on web:** Blob + object URL + anchor download for export, and `file_picker` in-memory bytes for import. `last_backup_at` is stored in the SQLite settings table after a successful export and displayed on web Settings; Android still uses the file picker and does not show the web nudge.
+- **Theme on web:** `theme_mode` is stored in the `settings` table; Android still uses `finhealth_theme.txt`.
+- **Notifications:** the app has no notification plugin yet (v1.1 Phase 8 was never implemented), so there is nothing to no-op. The per-entry reminder switch is hidden when `supportsLocalNotifications` is false; existing reminder data remains in the schema.
+- **Verified in Playwright WebKit (iPhone 14 profile):** added a ₹2,40,000 savings entry through the real form, reloaded, and it persisted; switched light/dark and the theme survived reload; exported a backup (1 entry, 1 snapshot) and re-imported it with the real restore dialog. No console or page errors. Screenshots in `screenshots/web/`.
+- **Android regression:** 76 tests pass, `flutter analyze` clean, release APK builds. No Android behaviour was changed.
+- **Not done yet:** max-width shell, web PWA manifest/icon/iOS install guide, service-worker offline verification, full Playwright flow suite.
+

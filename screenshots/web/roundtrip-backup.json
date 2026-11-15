@@ -1,0 +1,40 @@
+{
+  "app": "finhealth",
+  "schemaVersion": 2,
+  "appVersion": "1.1.0 (2)",
+  "exportedAt": "2026-11-15T21:54:45.393",
+  "entries": [
+    {
+      "id": "60f25846-207f-46fc-bae9-a07beb50e674",
+      "name": "Primary Savings",
+      "category": "savingsAccount",
+      "type": "asset",
+      "current_value": 240000,
+      "invested_amount": null,
+      "notes": null,
+      "created_at": 1794759883292,
+      "updated_at": 1794759883292,
+      "value_mode": "manual",
+      "value_updated_at": 1794759883292,
+      "start_date": null,
+      "maturity_date": null,
+      "interest_rate": null,
+      "installment_amount": null,
+      "quantity_grams": null,
+      "emi": null,
+      "remind": 0,
+      "owner": null,
+      "purpose": null
+    }
+  ],
+  "snapshots": [
+    {
+      "date": "2026-11-15",
+      "total_assets": 240000,
+      "total_liabilities": 0,
+      "net_worth": 240000
+    }
+  ],
+  "rates": [],
+  "settings": {}
+}

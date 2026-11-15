@@ -8,6 +8,7 @@ class AppSettings {
     this.monthlyExpenses,
     this.amountsHidden = false,
     this.notificationsEnabled = false,
+    this.lastBackupAt,
   });
 
   /// Percent targets keyed by CategoryGroup.name. Values are 0..100.
@@ -16,6 +17,7 @@ class AppSettings {
   final double? monthlyExpenses;
   final bool amountsHidden;
   final bool notificationsEnabled;
+  final DateTime? lastBackupAt;
 
   AppSettings copyWith({
     Map<String, double>? allocationTargets,
@@ -23,6 +25,7 @@ class AppSettings {
     Object? monthlyExpenses = _unset,
     bool? amountsHidden,
     bool? notificationsEnabled,
+    Object? lastBackupAt = _unset,
   }) {
     return AppSettings(
       allocationTargets: allocationTargets ?? this.allocationTargets,
@@ -34,6 +37,9 @@ class AppSettings {
           : monthlyExpenses as double?,
       amountsHidden: amountsHidden ?? this.amountsHidden,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
+      lastBackupAt: identical(lastBackupAt, _unset)
+          ? this.lastBackupAt
+          : lastBackupAt as DateTime?,
     );
   }
 
@@ -54,6 +60,9 @@ class AppSettings {
       monthlyExpenses: (map['monthly_expenses'] as num?)?.toDouble(),
       amountsHidden: map['amounts_hidden'] as bool? ?? false,
       notificationsEnabled: map['notifications_enabled'] as bool? ?? false,
+      lastBackupAt: map['last_backup_at'] is String
+          ? DateTime.tryParse(map['last_backup_at']! as String)
+          : null,
     );
   }
 
@@ -64,6 +73,7 @@ class AppSettings {
       'monthly_expenses': monthlyExpenses,
       'amounts_hidden': amountsHidden,
       'notifications_enabled': notificationsEnabled,
+      'last_backup_at': lastBackupAt?.toIso8601String(),
     };
   }
 }

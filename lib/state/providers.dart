@@ -4,6 +4,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../core/app_info.dart';
+import '../data/backup_files.dart';
 import '../data/backup_service.dart';
 import '../data/entry_repository.dart';
 import '../data/rates_repository.dart';
@@ -54,6 +55,10 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     ref.watch(ratesRepositoryProvider),
     ref.watch(settingsRepositoryProvider),
   );
+});
+
+final backupFilesProvider = Provider<BackupFiles>((ref) {
+  return createBackupFiles();
 });
 
 final appVersionProvider = FutureProvider<String>((ref) async {

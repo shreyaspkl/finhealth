@@ -1,0 +1,17 @@
+{
+  "app": "finhealth",
+  "schemaVersion": 2,
+  "appVersion": "1.1.0 (2)",
+  "exportedAt": "2026-11-15T21:48:01.529",
+  "entries": [],
+  "snapshots": [
+    {
+      "date": "2026-11-15",
+      "total_assets": 0,
+      "total_liabilities": 0,
+      "net_worth": 0
+    }
+  ],
+  "rates": [],
+  "settings": {}
+}

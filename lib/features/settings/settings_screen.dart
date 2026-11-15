@@ -1,11 +1,11 @@
 import 'dart:convert';
 
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
+import '../../core/platform_features.dart';
 import '../../core/formatters.dart';
 import '../../data/backup_service.dart';
 import '../../state/providers.dart';
@@ -20,6 +20,8 @@ class SettingsScreen extends ConsumerWidget {
     final version =
         ref.watch(appVersionProvider).value ??
         '$finHealthVersion ($finHealthBuildNumber)';
+    final appSettings = ref.watch(appSettingsProvider).value;
+    final lastBackup = appSettings?.lastBackupAt;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -71,6 +73,7 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsCard(
               title: 'Data',
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _ActionTile(
                     icon: Icons.save_alt_rounded,
@@ -92,6 +95,15 @@ class SettingsScreen extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
+                  if (isWebPlatform) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Last backup: ${lastBackup == null ? 'never' : formatFullDate(lastBackup)}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   if (kDebugMode) ...[
                     const Divider(height: 1),
                     _ActionTile(
@@ -117,6 +129,7 @@ class SettingsScreen extends ConsumerWidget {
             _SettingsCard(
               title: 'About',
               child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   _InfoRow(
                     icon: Icons.verified_outlined,
@@ -171,13 +184,19 @@ class SettingsScreen extends ConsumerWidget {
       final json = await ref
           .read(backupServiceProvider)
           .exportJson(appVersion: version);
-      final uri = await FilePicker.saveFile(
-        dialogTitle: 'Save FinHealth backup',
-        fileName: backupFileName(DateTime.now()),
-        bytes: Uint8List.fromList(utf8.encode(json)),
-        mimeType: 'application/json',
-      );
-      if (uri == null) return;
+      final saved = await ref
+          .read(backupFilesProvider)
+          .save(
+            Uint8List.fromList(utf8.encode(json)),
+            backupFileName(DateTime.now()),
+          );
+      if (!saved) return;
+      final settings = ref.read(appSettingsProvider).value;
+      if (settings != null) {
+        await ref
+            .read(appSettingsProvider.notifier)
+            .save(settings.copyWith(lastBackupAt: DateTime.now()));
+      }
       messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
     } on BackupException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
@@ -193,13 +212,8 @@ class SettingsScreen extends ConsumerWidget {
     final service = ref.read(backupServiceProvider);
 
     try {
-      final file = await FilePicker.pickFile(
-        dialogTitle: 'Choose a FinHealth backup',
-        type: FileType.custom,
-        allowedExtensions: const ['json'],
-      );
-      if (file == null) return;
-      final bytes = await file.readAsBytes();
+      final bytes = await ref.read(backupFilesProvider).pick();
+      if (bytes == null) return;
       final data = service.parse(utf8.decode(bytes));
 
       if (!context.mounted) return;
@@ -428,3 +442,4 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
+

@@ -5,6 +5,7 @@ import 'package:uuid/uuid.dart';
 import '../../core/categories.dart';
 import '../../core/dates.dart';
 import '../../core/formatters.dart';
+import '../../core/platform_features.dart';
 import '../../domain/entry.dart';
 import '../../domain/fd_rd.dart';
 import '../../domain/loan.dart';
@@ -836,7 +837,7 @@ class _EntryFormScreenState extends ConsumerState<EntryFormScreen> {
                     category: _category,
                   ),
                 ],
-                if (_category.supportsReminder)
+                if (_category.supportsReminder && supportsLocalNotifications)
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Remind me before maturity'),
