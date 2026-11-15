@@ -225,6 +225,23 @@ enum Category {
   final IconData icon;
   final Color color;
 
+  bool get isFixedDeposit => this == Category.fixedDeposit;
+  bool get isRecurringDeposit => this == Category.recurringDeposit;
+  bool get isDeposit => isFixedDeposit || isRecurringDeposit;
+  bool get isMetal => this == Category.gold || this == Category.silver;
+  bool get isLoan =>
+      this == Category.homeLoan ||
+      this == Category.carLoan ||
+      this == Category.personalLoan ||
+      this == Category.educationLoan;
+
+  bool get supportsStartDate => type == EntryType.asset;
+  bool get supportsMaturity => isDeposit || this == ppf || this == bonds;
+  bool get supportsReminder => supportsMaturity;
+  bool get supportsInterestRate =>
+      isDeposit || this == ppf || this == bonds || isLoan;
+  bool get supportsAutoValue => isDeposit || isMetal;
+
   static Category fromId(String id) {
     return values.firstWhere(
       (category) => category.name == id,
