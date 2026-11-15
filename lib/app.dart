@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'core/platform_features.dart';
 import 'core/theme.dart';
 import 'features/holdings/holdings_screen.dart';
 import 'features/home/home_screen.dart';
@@ -20,7 +21,31 @@ class FinHealthApp extends ConsumerWidget {
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
-      home: const AppShell(),
+      home: const _AppViewport(child: AppShell()),
+    );
+  }
+}
+
+/// The phone layout is the target. On a wide web window, keep the app in a
+/// centred 480 px column with the theme background around it.
+class _AppViewport extends StatelessWidget {
+  const _AppViewport({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final size = MediaQuery.sizeOf(context);
+    if (!isWebPlatform || size.width < 600) return child;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: Center(
+        child: SizedBox(
+          width: 480,
+          height: size.height,
+          child: ClipRect(child: child),
+        ),
+      ),
     );
   }
 }

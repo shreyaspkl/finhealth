@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
-import '../../core/platform_features.dart';
 import '../../core/formatters.dart';
 import '../../data/backup_service.dart';
 import '../../state/providers.dart';
+import 'backup_actions.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -20,8 +20,6 @@ class SettingsScreen extends ConsumerWidget {
     final version =
         ref.watch(appVersionProvider).value ??
         '$finHealthVersion ($finHealthBuildNumber)';
-    final appSettings = ref.watch(appSettingsProvider).value;
-    final lastBackup = appSettings?.lastBackupAt;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -95,15 +93,6 @@ class SettingsScreen extends ConsumerWidget {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (isWebPlatform) ...[
-                    const SizedBox(height: 6),
-                    Text(
-                      'Last backup: ${lastBackup == null ? 'never' : formatFullDate(lastBackup)}',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
                   if (kDebugMode) ...[
                     const Divider(height: 1),
                     _ActionTile(
@@ -176,35 +165,7 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Future<void> _exportBackup(BuildContext context, WidgetRef ref) async {
-    final messenger = ScaffoldMessenger.of(context);
-    try {
-      final version =
-          ref.read(appVersionProvider).value ??
-          '$finHealthVersion ($finHealthBuildNumber)';
-      final json = await ref
-          .read(backupServiceProvider)
-          .exportJson(appVersion: version);
-      final saved = await ref
-          .read(backupFilesProvider)
-          .save(
-            Uint8List.fromList(utf8.encode(json)),
-            backupFileName(DateTime.now()),
-          );
-      if (!saved) return;
-      final settings = ref.read(appSettingsProvider).value;
-      if (settings != null) {
-        await ref
-            .read(appSettingsProvider.notifier)
-            .save(settings.copyWith(lastBackupAt: DateTime.now()));
-      }
-      messenger.showSnackBar(const SnackBar(content: Text('Backup saved.')));
-    } on BackupException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
-    } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not export your backup.')),
-      );
-    }
+    await exportBackup(context, ref);
   }
 
   Future<void> _restoreBackup(BuildContext context, WidgetRef ref) async {
@@ -442,4 +403,3 @@ class _InfoRow extends StatelessWidget {
     );
   }
 }
-
