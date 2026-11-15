@@ -8,6 +8,9 @@ Set-Location $root
 
 $env:Path = "D:\dev\flutter\bin;$env:Path"
 flutter build web --release --no-web-resources-cdn --base-href $BaseHref
+if ($LASTEXITCODE -ne 0) {
+  throw 'flutter build web failed; build\web was not updated.'
+}
 
 $web = Join-Path $root 'build\web'
 

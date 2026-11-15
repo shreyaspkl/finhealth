@@ -74,24 +74,75 @@
       0%, 100% { transform: scale(0.72); opacity: 0.45; }
       50% { transform: scale(1); opacity: 1; }
     }
+    /* Startup diagnostics. Hidden unless something actually fails, so it stays
+       out of the way during a normal boot. */
+    #fh-log {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 45vh;
+      overflow: auto;
+      margin: 0;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px;
+      background: rgba(0, 0, 0, 0.06);
+      color: #7a1f1f;
+      font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-align: left;
+      direction: ltr;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #fh-log:empty { display: none; }
   </style>
 </head>
 <body>
-  <div id="fh-loading" aria-hidden="true"><div class="fh-dot"></div></div>
+  <div id="fh-loading" aria-hidden="true">
+    <div class="fh-dot"></div>
+    <pre id="fh-log"></pre>
+  </div>
   <script>
     (function () {
       var loading = document.getElementById('fh-loading');
+      var log = document.getElementById('fh-log');
+      var lines = 0;
+      function note(message) {
+        if (!log || lines > 40) return;
+        lines++;
+        log.textContent += message + '\n';
+      }
+      window.addEventListener('error', function (event) {
+        note('error: ' + (event.message || event.error) +
+          ' @ ' + (event.filename || '?') + ':' + (event.lineno || 0));
+      });
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event.reason;
+        note('promise: ' + (reason && (reason.stack || reason.message) || reason));
+      });
+      var originalError = console.error;
+      console.error = function () {
+        note('console: ' + Array.prototype.join.call(arguments, ' '));
+        originalError.apply(console, arguments);
+      };
       function hide() {
         if (!loading) return;
         loading.classList.add('hidden');
         window.setTimeout(function () { loading.remove(); }, 250);
       }
       window.addEventListener('flutter-first-frame', hide);
-      window.setTimeout(hide, 15000);
+      window.setTimeout(hide, 20000);
+      window.setTimeout(function () {
+        if (loading && !loading.classList.contains('hidden')) {
+          note('Still loading after 20s. The first visit downloads about 12 MB.');
+        }
+      }, 20000);
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('service_worker.js').catch(function (error) {
             console.warn('FinHealth service worker registration failed', error);
+            note('worker: ' + (error && error.message || error));
           });
         });
       }
