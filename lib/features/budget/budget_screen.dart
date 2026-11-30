@@ -645,85 +645,108 @@ class _ItemSheetState extends ConsumerState<_ItemSheet> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: EdgeInsets.only(
-        left: 20,
-        right: 20,
-        top: 20,
-        bottom: MediaQuery.viewInsetsOf(context).bottom + 20,
-      ),
-      child: Form(
-        key: _formKey,
+    final media = MediaQuery.of(context);
+    // Bottom sheets are anchored to the bottom edge, so the keyboard inset has
+    // to be applied here. The scroll view keeps the focused field reachable;
+    // without it the fields were pushed above the top of the screen.
+    final maxHeight =
+        (media.size.height - media.viewInsets.bottom - media.padding.top - 32)
+            .clamp(280.0, media.size.height);
+    return AnimatedPadding(
+      duration: const Duration(milliseconds: 150),
+      curve: Curves.easeOut,
+      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
+      child: ConstrainedBox(
+        constraints: BoxConstraints(maxHeight: maxHeight),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              widget.item == null ? 'Add budget row' : 'Edit budget row',
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 16),
-            SegmentedButton<BudgetKind>(
-              segments: const [
-                ButtonSegment(
-                  value: BudgetKind.spent,
-                  label: Text('Spent'),
-                  icon: Icon(Icons.receipt_long_outlined),
+            Flexible(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        widget.item == null
+                            ? 'Add budget row'
+                            : 'Edit budget row',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      const SizedBox(height: 16),
+                      SegmentedButton<BudgetKind>(
+                        segments: const [
+                          ButtonSegment(
+                            value: BudgetKind.spent,
+                            label: Text('Spent'),
+                            icon: Icon(Icons.receipt_long_outlined),
+                          ),
+                          ButtonSegment(
+                            value: BudgetKind.planned,
+                            label: Text('Planned'),
+                            icon: Icon(Icons.event_outlined),
+                          ),
+                        ],
+                        selected: {_kind},
+                        showSelectedIcon: false,
+                        expandedInsets: EdgeInsets.zero,
+                        onSelectionChanged: (selection) {
+                          setState(() => _kind = selection.first);
+                        },
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _label,
+                        autofocus: widget.item == null,
+                        textCapitalization: TextCapitalization.sentences,
+                        textInputAction: TextInputAction.next,
+                        decoration: const InputDecoration(
+                          labelText: 'What was it for?',
+                          hintText: 'e.g. groceries, rent, petrol',
+                        ),
+                        validator: (value) {
+                          if ((value ?? '').trim().isEmpty) {
+                            return 'Add a description.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 14),
+                      TextFormField(
+                        controller: _amount,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        inputFormatters: const [IndianAmountInputFormatter()],
+                        decoration: const InputDecoration(labelText: 'Amount'),
+                        validator: (value) {
+                          final amount = parseAmount(value ?? '');
+                          if (amount == null || amount <= 0) {
+                            return 'Enter an amount above zero.';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+                      FilledButton(
+                        onPressed: _saving ? null : _save,
+                        child: _saving
+                            ? const SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Text('Save row'),
+                      ),
+                    ],
+                  ),
                 ),
-                ButtonSegment(
-                  value: BudgetKind.planned,
-                  label: Text('Planned'),
-                  icon: Icon(Icons.event_outlined),
-                ),
-              ],
-              selected: {_kind},
-              showSelectedIcon: false,
-              expandedInsets: EdgeInsets.zero,
-              onSelectionChanged: (selection) {
-                setState(() => _kind = selection.first);
-              },
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              controller: _label,
-              autofocus: widget.item == null,
-              textCapitalization: TextCapitalization.sentences,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(
-                labelText: 'What was it for?',
-                hintText: 'e.g. groceries, rent, petrol',
               ),
-              validator: (value) {
-                if ((value ?? '').trim().isEmpty) return 'Add a description.';
-                return null;
-              },
-            ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
-              ),
-              inputFormatters: const [IndianAmountInputFormatter()],
-              decoration: const InputDecoration(labelText: 'Amount'),
-              validator: (value) {
-                final amount = parseAmount(value ?? '');
-                if (amount == null || amount <= 0) {
-                  return 'Enter an amount above zero.';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: 20),
-            FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      height: 18,
-                      width: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Text('Save row'),
             ),
           ],
         ),

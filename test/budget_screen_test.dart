@@ -119,4 +119,39 @@ void main() {
     expect(find.text('Amount'), findsOneWidget);
     expect(find.text('Save row'), findsOneWidget);
   });
+
+  testWidgets('row sheet keeps the text field above an open keyboard', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1170, 1992); // 390 x 664 logical
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(harness(BudgetData(month: month(85000))));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Add').first);
+    await tester.pumpAndSettle();
+
+    // Simulate the on-screen keyboard covering the bottom 300 logical pixels.
+    tester.view.viewInsets = const FakeViewPadding(bottom: 900);
+    await tester.pumpAndSettle();
+
+    const keyboardTop = 664.0 - 300.0;
+    final fields = find.byType(TextFormField);
+    expect(fields, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
+      final rect = tester.getRect(fields.at(i));
+      expect(
+        rect.top,
+        greaterThanOrEqualTo(0),
+        reason: 'field $i must not be pushed above the screen',
+      );
+      expect(
+        rect.bottom,
+        lessThanOrEqualTo(keyboardTop + 1),
+        reason: 'field $i must stay clear of the keyboard',
+      );
+    }
+    expect(find.text('Save row'), findsOneWidget);
+  });
 }

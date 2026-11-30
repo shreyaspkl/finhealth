@@ -248,3 +248,23 @@ Running log of choices and trade-offs for the FinHealth MVP.
   imports were needed. Verified in Playwright WebKit and on the Android emulator
   with a real v3→v4 upgrade.
 
+
+## Budget row sheet — keyboard handling (1.3.1)
+
+- **Bug:** the add/edit sheet padded itself by `viewInsets.bottom` but had no
+  scroll view, so with the OS keyboard open the content was pushed past the top
+  of the screen and the focused field was not visible while typing.
+- **Fix:** the sheet now applies the keyboard inset once (outer
+  `AnimatedPadding`), keeps a scrollable body inside a `Column(mainAxisSize.min)`
+  + `Flexible` + `SingleChildScrollView`, and caps its height at
+  `screen − keyboard − safe top`. The column shrink-wraps when there is room, so
+  the sheet stays compact with the keyboard closed, and becomes scrollable when
+  it does not. Both fields also set `scrollPadding` so focus scrolls them into
+  view.
+- **Verified on the Android emulator with the soft keyboard enabled:** the sheet
+  sits above the keyboard, both fields and "Save row" are visible, typing keeps
+  the field on screen, and the row saves (`screenshots/budget-keyboard.png`,
+  `budget-keyboard-filled.png`, `android-1.3.1-budget-saved.png`).
+- **Regression test:** `budget_screen_test.dart` simulates a 300 px keyboard
+  inset in a 390×664 viewport and asserts both text fields stay fully on screen.
+
