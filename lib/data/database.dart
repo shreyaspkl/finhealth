@@ -10,10 +10,13 @@ Future<Database> openFinHealthDatabase({String? path}) async {
   return openDatabase(
     databasePath,
     version: finHealthDatabaseVersion,
-    onCreate: (db, version) => createV2Schema(db),
+    onCreate: (db, version) => createV3Schema(db),
     onUpgrade: (db, oldVersion, newVersion) async {
       if (oldVersion < 2) {
         await migrateV1ToV2(db);
+      }
+      if (oldVersion < 3) {
+        await migrateV2ToV3(db);
       }
     },
   );

@@ -7,6 +7,7 @@ import '../core/app_info.dart';
 import '../data/backup_files.dart';
 import '../data/backup_service.dart';
 import '../data/entry_repository.dart';
+import '../data/owed_repository.dart';
 import '../data/rates_repository.dart';
 import '../data/sample_data.dart';
 import '../data/settings_repository.dart';
@@ -16,6 +17,7 @@ import '../domain/app_settings.dart';
 import '../domain/entry.dart';
 import '../domain/metal_rate.dart';
 import '../domain/net_worth_summary.dart';
+import '../domain/owed.dart';
 import '../domain/snapshot.dart';
 
 /// Overridden in `main()` with the opened database.
@@ -43,6 +45,10 @@ final entryRepositoryProvider = Provider<EntryRepository>((ref) {
   );
 });
 
+final owedRepositoryProvider = Provider<OwedRepository>((ref) {
+  return OwedRepository(ref.watch(databaseProvider));
+});
+
 final settingsStoreProvider = Provider<SettingsStore>((ref) {
   return createSettingsStore(ref.watch(databaseProvider));
 });
@@ -54,6 +60,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     ref.watch(snapshotRepositoryProvider),
     ref.watch(ratesRepositoryProvider),
     ref.watch(settingsRepositoryProvider),
+    ref.watch(owedRepositoryProvider),
   );
 });
 
@@ -121,6 +128,7 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
     ref.invalidate(snapshotsProvider);
     ref.invalidate(ratesProvider);
     ref.invalidate(appSettingsProvider);
+    ref.invalidate(owedProvider);
   }
 
   /// Writes today's snapshot from effective values. Called after a rate change
@@ -142,6 +150,77 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
     ref.invalidate(snapshotsProvider);
   }
 }
+
+final owedProvider = AsyncNotifierProvider<OwedNotifier, List<Owed>>(
+  OwedNotifier.new,
+);
+
+class OwedNotifier extends AsyncNotifier<List<Owed>> {
+  @override
+  Future<List<Owed>> build() {
+    return ref.watch(owedRepositoryProvider).getAll();
+  }
+
+  Future<void> add(Owed item) async {
+    await ref.read(owedRepositoryProvider).create(item);
+    await _reload();
+  }
+
+  Future<void> updateItem(Owed item) async {
+    await ref.read(owedRepositoryProvider).update(item);
+    await _reload();
+  }
+
+  Future<void> delete(String id) async {
+    final previous = state.value ?? const <Owed>[];
+    state = AsyncData(previous.where((item) => item.id != id).toList());
+    try {
+      await ref.read(owedRepositoryProvider).delete(id);
+      await _reload();
+    } catch (_) {
+      state = AsyncData(previous);
+      rethrow;
+    }
+  }
+
+  Future<void> restore(Owed item) async {
+    await ref.read(owedRepositoryProvider).restore(item);
+    await _reload();
+  }
+
+  /// Applies a partial or full repayment. Passing the outstanding amount
+  /// settles the record; a smaller amount keeps it open with a lower balance.
+  Future<void> recordPayment(Owed item, double amount) async {
+    final paid = (item.paidAmount + amount).clamp(0, item.amount).toDouble();
+    final settled = paid >= item.amount - 0.005;
+    await updateItem(
+      item.copyWith(
+        paidAmount: paid,
+        status: settled ? OwedStatus.settled : OwedStatus.open,
+        settledAt: settled ? DateTime.now() : null,
+      ),
+    );
+  }
+
+  Future<void> setSettled(Owed item, bool settled) async {
+    await updateItem(
+      item.copyWith(
+        status: settled ? OwedStatus.settled : OwedStatus.open,
+        paidAmount: settled ? item.amount : item.paidAmount,
+        settledAt: settled ? DateTime.now() : null,
+      ),
+    );
+  }
+
+  Future<void> _reload() async {
+    state = AsyncData(await ref.read(owedRepositoryProvider).getAll());
+  }
+}
+
+final owedTotalsProvider = Provider<OwedTotals>((ref) {
+  final items = ref.watch(owedProvider).value ?? const <Owed>[];
+  return OwedTotals.from(items);
+});
 
 final snapshotsProvider =
     AsyncNotifierProvider<SnapshotsNotifier, List<Snapshot>>(

@@ -35,7 +35,7 @@ Future<List<Map<String, Object?>>> _columns(Database db, String table) {
 }
 
 Future<void> _expectSameSchema(Database a, Database b) async {
-  for (final table in ['entries', 'snapshots', 'rates', 'settings']) {
+  for (final table in ['entries', 'snapshots', 'rates', 'settings', 'owed']) {
     final left = await _columns(a, table);
     final right = await _columns(b, table);
     expect(
@@ -129,9 +129,69 @@ void main() {
       "SELECT name FROM sqlite_master WHERE type='table'",
     );
     final names = tables.map((row) => row['name']).toSet();
-    expect(names, containsAll(['entries', 'snapshots', 'rates', 'settings']));
+    expect(
+      names,
+      containsAll(['entries', 'snapshots', 'rates', 'settings', 'owed']),
+    );
     final version = await db.getVersion();
     expect(version, finHealthDatabaseVersion);
     await db.close();
+  });
+
+  test('v2 database upgrades to v3 and keeps its rows', () async {
+    final directory = await Directory.systemTemp.createTemp('finhealth_v2');
+    final path = p.join(directory.path, 'finhealth.db');
+
+    final v2 = await openDatabase(
+      path,
+      version: 2,
+      onCreate: (db, version) => createV2Schema(db),
+    );
+    const updatedAt = 1760000000000;
+    await v2.insert('entries', {
+      'id': 'v2-entry',
+      'name': 'Existing FD',
+      'category': 'fixedDeposit',
+      'type': 'asset',
+      'current_value': 250000.0,
+      'invested_amount': 200000.0,
+      'notes': 'kept through the upgrade',
+      'created_at': 1750000000000,
+      'updated_at': updatedAt,
+      'value_mode': 'manual',
+      'value_updated_at': updatedAt,
+      'start_date': null,
+      'maturity_date': null,
+      'interest_rate': null,
+      'installment_amount': null,
+      'quantity_grams': null,
+      'emi': null,
+      'remind': 0,
+      'owner': null,
+      'purpose': null,
+    });
+    await v2.insert('snapshots', {
+      'date': '2026-01-01',
+      'total_assets': 250000.0,
+      'total_liabilities': 0.0,
+      'net_worth': 250000.0,
+    });
+    await v2.close();
+
+    final upgraded = await openFinHealthDatabase(path: path);
+    expect(await upgraded.getVersion(), 3);
+    final rows = await upgraded.query('entries');
+    expect(rows, hasLength(1));
+    expect(rows.single['name'], 'Existing FD');
+    expect(rows.single['current_value'], 250000.0);
+    expect(await upgraded.query('owed'), isEmpty);
+
+    final freshPath = p.join(directory.path, 'fresh-v3.db');
+    final fresh = await openFinHealthDatabase(path: freshPath);
+    await _expectSameSchema(upgraded, fresh);
+
+    await upgraded.close();
+    await fresh.close();
+    await directory.delete(recursive: true);
   });
 }

@@ -4,11 +4,13 @@ import 'package:finhealth/core/categories.dart';
 import 'package:finhealth/data/backup_service.dart';
 import 'package:finhealth/data/database.dart';
 import 'package:finhealth/data/entry_repository.dart';
+import 'package:finhealth/data/owed_repository.dart';
 import 'package:finhealth/data/rates_repository.dart';
 import 'package:finhealth/data/settings_repository.dart';
 import 'package:finhealth/data/snapshot_repository.dart';
 import 'package:finhealth/domain/entry.dart';
 import 'package:finhealth/domain/metal_rate.dart';
+import 'package:finhealth/domain/owed.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
@@ -43,6 +45,7 @@ void main() {
   late SnapshotRepository snapshots;
   late RatesRepository rates;
   late SettingsRepository settings;
+  late OwedRepository owed;
   late BackupService service;
 
   setUp(() async {
@@ -51,7 +54,8 @@ void main() {
     snapshots = SnapshotRepository(db);
     rates = RatesRepository(db);
     settings = SettingsRepository(db);
-    service = BackupService(db, entries, snapshots, rates, settings);
+    owed = OwedRepository(db);
+    service = BackupService(db, entries, snapshots, rates, settings, owed);
   });
 
   tearDown(() async {
@@ -72,11 +76,24 @@ void main() {
       await settings.set('amounts_hidden', true);
       await settings.set('monthly_expenses', 50000);
       await settings.set('allocation_targets', {'marketLinked': 60});
+      await owed.create(
+        Owed(
+          id: 'owed-1',
+          direction: OwedDirection.payable,
+          party: 'Anil',
+          note: 'Sofa repair',
+          amount: 9500,
+          paidAmount: 2500,
+          createdAt: DateTime(2026, 1, 3),
+          dueDate: DateTime(2026, 2, 1),
+        ),
+      );
 
       final json = await service.exportJson(appVersion: '1.1.0');
       final parsed = service.parse(json);
       expect(parsed.entryCount, 1);
       expect(parsed.snapshotCount, 1);
+      expect(parsed.owedCount, 1);
       expect(parsed.rates, hasLength(1));
 
       final original = (await entries.getAll()).single;
@@ -101,6 +118,13 @@ void main() {
       final restoredSettings = await settings.getAll();
       expect(restoredSettings['amounts_hidden'], isTrue);
       expect(restoredSettings['monthly_expenses'], 50000);
+
+      final restoredOwed = (await owed.getAll()).single;
+      expect(restoredOwed.id, 'owed-1');
+      expect(restoredOwed.party, 'Anil');
+      expect(restoredOwed.direction, OwedDirection.payable);
+      expect(restoredOwed.balance, 7000);
+      expect(restoredOwed.dueDate, DateTime(2026, 2, 1));
     },
   );
 
@@ -154,7 +178,7 @@ void main() {
       () => service.parse(
         jsonEncode({
           'app': 'finhealth',
-          'schemaVersion': 3,
+          'schemaVersion': 4,
           'entries': [],
           'snapshots': [],
         }),
@@ -171,6 +195,51 @@ void main() {
       ),
       throwsA(isA<BackupException>()),
     );
+    final duplicateOwed = Owed(
+      id: 'dup',
+      direction: OwedDirection.receivable,
+      party: 'Ravi',
+      amount: 100,
+      createdAt: DateTime(2026, 1, 1),
+    );
+    expect(
+      () => service.parse(
+        jsonEncode({
+          'app': 'finhealth',
+          'entries': [],
+          'snapshots': [],
+          'owed': [duplicateOwed.toMap(), duplicateOwed.toMap()],
+        }),
+      ),
+      throwsA(isA<BackupException>()),
+    );
+  });
+
+  test('a v2 backup without owed still restores an empty ledger', () async {
+    final v2 = jsonEncode({
+      'app': 'finhealth',
+      'schemaVersion': 2,
+      'exportedAt': '2026-01-01T10:00:00',
+      'entries': [entry().toMap()],
+      'snapshots': <Object>[],
+      'rates': <Object>[],
+      'settings': <String, Object>{},
+    });
+    final parsed = service.parse(v2);
+    expect(parsed.schemaVersion, 2);
+    expect(parsed.owedCount, 0);
+
+    await owed.create(
+      Owed(
+        id: 'stale',
+        direction: OwedDirection.receivable,
+        party: 'Old row',
+        amount: 500,
+        createdAt: DateTime(2026, 1, 1),
+      ),
+    );
+    await service.restore(parsed);
+    expect(await owed.getAll(), isEmpty);
   });
 
   test('invalid import leaves existing data untouched', () async {

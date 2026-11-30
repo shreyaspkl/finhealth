@@ -6,6 +6,7 @@ import 'core/theme.dart';
 import 'features/holdings/holdings_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/install/install_guide_screen.dart';
+import 'features/owed/owed_screen.dart';
 import 'features/settings/settings_screen.dart';
 import 'state/providers.dart';
 
@@ -90,7 +91,12 @@ class _AppShellState extends State<AppShell> {
     return Scaffold(
       body: IndexedStack(
         index: _index,
-        children: const [HomeScreen(), HoldingsScreen(), SettingsScreen()],
+        children: const [
+          HomeScreen(),
+          HoldingsScreen(),
+          OwedScreen(),
+          SettingsScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
@@ -105,6 +111,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet_rounded),
             label: 'Holdings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.handshake_outlined),
+            selectedIcon: Icon(Icons.handshake_rounded),
+            label: 'Owed',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

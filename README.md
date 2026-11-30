@@ -24,6 +24,10 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
 - **Holdings** — search, seven sort modes, owner/purpose/stale filters,
   grouped subtotals, effective values, FD/RD/metal/loan details, stale markers,
   "Still correct", annualised p.a. after one year, swipe delete with undo.
+- **Owed** — a separate lending/borrowing ledger: who owes you and whom you owe,
+  with a party, description, optional due date, partial payments, open/settled
+  filters, per-person totals, search and four sort modes. Deliberately excluded
+  from net worth, allocation and snapshots.
 - **Add / Edit** — category-driven form with FD/RD auto-calculation, loan
   EMI/tenure calculator, gold/silver by grams with a shared rate sheet, tags,
   reminders, notes, live Indian grouping and inline validation.
@@ -188,16 +192,17 @@ flutter test
 
 The test suite covers INR formatting (including live input grouping), the net
 worth and allocation maths, FD/RD/loan/returns/health-score calculations, the
-v1→v2 migration, the backup round trip, and SQLite repository CRUD /
-persistence. There are currently **76 tests**. Repository tests use
-`sqflite_common_ffi` with an in-memory database, so they run on the desktop VM.
+v1→v2→v3 migrations, the owed ledger, the backup round trip (including v2 files
+without the ledger), and SQLite repository CRUD / persistence. There are
+currently **87 tests**. Repository tests use `sqflite_common_ffi` with an
+in-memory database, so they run on the desktop VM.
 
 ## Demo data
 
 In a debug build, open **Settings → Load sample data**. This replaces all local
 data with a richer Indian portfolio (14 entries), 12 months of monthly
-snapshots, gold/silver rates, allocation targets and monthly expenses so every
-implemented feature is visible. It is hidden in release builds.
+snapshots, gold/silver rates, allocation targets, monthly expenses and four owed
+records so every implemented feature is visible. It is hidden in release builds.
 
 ## Project layout
 
@@ -206,12 +211,13 @@ lib/
   main.dart                 # opens the DB, injects it into Riverpod
   app.dart                  # MaterialApp, theme mode, navigation shell
   core/                     # theme, formatters, categories, dates, constants
-  data/                     # SQLite v2, migrations, repositories, backup, sample
+  data/                     # SQLite v3, migrations, repositories, backup, sample
   domain/                   # models + pure FD/RD/loan/returns/health/trend maths
   state/                    # Riverpod providers and async notifiers
   features/
     home/                   # dashboard, charts (v1.1 upgrades pending)
     holdings/               # search/sort/filter, stale states, details
+    owed/                   # lending/borrowing ledger, payments, settle, undo
     entry_form/             # category-driven add/edit form
     settings/               # backup, theme, metal-rate sheet, about
 test/                       # formatters, maths, migration, backup, repository
@@ -234,7 +240,7 @@ The full layered architecture and read/write data flow are in
 
 ## Data model
 
-SQLite v2 (migrated in place from v1 without recreating tables):
+SQLite v3 (migrated in place from v1/v2 without recreating tables):
 
 - `entries` — id, name, category, type (`asset`/`liability`), cached current
   value, optional invested amount, notes, timestamps, plus value mode
@@ -245,6 +251,11 @@ SQLite v2 (migrated in place from v1 without recreating tables):
 - `rates` — metal (`gold`/`silver`), rupees per gram, updated timestamp.
 - `settings` — JSON-encoded preference values (targets, expenses, masking,
   notification switch, real-asset exclusion).
+- `owed` — separate lending/borrowing ledger: direction (`receivable`/`payable`),
+  party, optional description, amount, paid amount, status
+  (`open`/`settled`), created timestamp, optional due date and settled
+  timestamp. It is intentionally **not** part of net worth, allocation or
+  snapshots; the tab shows its own totals.
 
 The source of truth for display/totals is `effectiveValue(entry, rates, today)`:
 manual uses the cached value, weight uses grams × rate, and FD/RD accrue. The
@@ -302,6 +313,16 @@ profile):
 | `review-home-dark.png` | Home, dark |
 | `offline-home.png` | Reload with the browser offline |
 | `desktop-width.png` | 480 px centred column on a wide window |
+
+Owed ledger captures (`screenshots/web/`, Playwright WebKit, iPhone 14 profile):
+
+| File | Screen |
+|---|---|
+| `owed-empty.png` | Owed tab, empty state |
+| `owed-form-receivable.png` | New record: owed to me, with description |
+| `owed-form-payable.png` | New record: I owe |
+| `owed-list.png` | Grouped list, partial payment, net position |
+| `owed-dark.png` | Owed tab, dark mode |
 
 ## Known limitations
 

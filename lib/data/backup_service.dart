@@ -4,8 +4,10 @@ import 'package:sqflite/sqflite.dart';
 
 import '../domain/entry.dart';
 import '../domain/metal_rate.dart';
+import '../domain/owed.dart';
 import '../domain/snapshot.dart';
 import 'entry_repository.dart';
+import 'owed_repository.dart';
 import 'rates_repository.dart';
 import 'settings_repository.dart';
 import 'snapshot_repository.dart';
@@ -26,6 +28,7 @@ class BackupData {
     required this.snapshots,
     required this.rates,
     required this.settings,
+    this.owed = const [],
     this.exportedAt,
   });
 
@@ -35,9 +38,11 @@ class BackupData {
   final List<Snapshot> snapshots;
   final List<MetalRate> rates;
   final Map<String, Object?> settings;
+  final List<Owed> owed;
 
   int get entryCount => entries.length;
   int get snapshotCount => snapshots.length;
+  int get owedCount => owed.length;
 }
 
 class BackupService {
@@ -47,6 +52,7 @@ class BackupService {
     this._snapshots,
     this._rates,
     this._settings,
+    this._owed,
   );
 
   final Database _db;
@@ -54,14 +60,16 @@ class BackupService {
   final SnapshotRepository _snapshots;
   final RatesRepository _rates;
   final SettingsRepository _settings;
+  final OwedRepository _owed;
 
-  static const int schemaVersion = 2;
+  static const int schemaVersion = 3;
 
   Future<String> exportJson({required String appVersion}) async {
     final entries = await _entries.getAll();
     final snapshots = await _snapshots.getAll();
     final rates = await _rates.getAll();
     final settings = await _settings.getAll();
+    final owed = await _owed.getAll();
     final payload = <String, Object?>{
       'app': 'finhealth',
       'schemaVersion': schemaVersion,
@@ -70,6 +78,7 @@ class BackupService {
       'entries': [for (final entry in entries) entry.toMap()],
       'snapshots': [for (final snapshot in snapshots) snapshot.toMap()],
       'rates': [for (final rate in rates) rate.toMap()],
+      'owed': [for (final item in owed) item.toMap()],
       'settings': settings,
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
@@ -157,6 +166,24 @@ class BackupService {
       }
     }
 
+    // v1/v2 backups predate the owed ledger, so a missing list is valid.
+    final owed = <Owed>[];
+    final rawOwed = map['owed'];
+    if (rawOwed is List) {
+      try {
+        for (final item in rawOwed) {
+          if (item is! Map) {
+            throw const FormatException('owed record is not an object');
+          }
+          owed.add(Owed.fromMap(Map<String, Object?>.from(item)));
+        }
+      } catch (_) {
+        throw const BackupException(
+          'This backup contains an invalid owed record.',
+        );
+      }
+    }
+
     DateTime? exportedAt;
     final rawExportedAt = map['exportedAt'];
     if (rawExportedAt is String) {
@@ -172,6 +199,18 @@ class BackupService {
       }
     }
 
+    final owedIds = <String>{};
+    for (final item in owed) {
+      if (!owedIds.add(item.id)) {
+        throw const BackupException('This backup contains duplicate owed IDs.');
+      }
+      if (item.party.isEmpty || item.amount <= 0) {
+        throw const BackupException(
+          'This backup contains an invalid owed record.',
+        );
+      }
+    }
+
     return BackupData(
       schemaVersion: version,
       exportedAt: exportedAt,
@@ -179,6 +218,7 @@ class BackupService {
       snapshots: snapshots,
       rates: rates,
       settings: settings,
+      owed: owed,
     );
   }
 
@@ -190,6 +230,7 @@ class BackupService {
       await txn.delete('snapshots');
       await txn.delete('rates');
       await txn.delete('settings');
+      await txn.delete('owed');
 
       for (final entry in data.entries) {
         await txn.insert('entries', entry.toMap());
@@ -199,6 +240,9 @@ class BackupService {
       }
       for (final rate in data.rates) {
         await txn.insert('rates', rate.toMap());
+      }
+      for (final item in data.owed) {
+        await txn.insert('owed', item.toMap());
       }
       if (data.settings.isNotEmpty) {
         await _settings.setAll(data.settings, txn);

@@ -11,6 +11,7 @@ import '../domain/entry.dart';
 import '../domain/loan.dart';
 import '../domain/metal_rate.dart';
 import '../domain/net_worth_summary.dart';
+import '../domain/owed.dart';
 import '../domain/snapshot.dart';
 import '../domain/tags.dart';
 
@@ -34,6 +35,7 @@ abstract final class SampleData {
       await txn.delete('snapshots');
       await txn.delete('rates');
       await txn.delete('settings');
+      await txn.delete('owed');
 
       for (final rate in rates) {
         await txn.insert('rates', rate.toMap());
@@ -48,6 +50,9 @@ abstract final class SampleData {
       )) {
         await txn.insert('snapshots', snapshot.toMap());
       }
+      for (final item in _owed(today, now)) {
+        await txn.insert('owed', item.toMap());
+      }
       for (final setting in _settings().entries) {
         await txn.insert('settings', {
           'key': setting.key,
@@ -55,6 +60,50 @@ abstract final class SampleData {
         });
       }
     });
+  }
+
+  static List<Owed> _owed(DateTime today, DateTime now) {
+    return [
+      Owed(
+        id: const Uuid().v4(),
+        direction: OwedDirection.receivable,
+        party: 'Ravi Kumar',
+        note: 'Weekend trip, he paid the hotel',
+        amount: 18000,
+        paidAmount: 5000,
+        createdAt: now.subtract(const Duration(days: 26)),
+        dueDate: today.add(const Duration(days: 12)),
+      ),
+      Owed(
+        id: const Uuid().v4(),
+        direction: OwedDirection.receivable,
+        party: 'Sneha (cousin)',
+        note: 'Laptop down payment',
+        amount: 25000,
+        createdAt: now.subtract(const Duration(days: 48)),
+        dueDate: today.subtract(const Duration(days: 5)),
+      ),
+      Owed(
+        id: const Uuid().v4(),
+        direction: OwedDirection.payable,
+        party: 'Anil (carpenter)',
+        note: 'Sofa repair',
+        amount: 9500,
+        createdAt: now.subtract(const Duration(days: 8)),
+        dueDate: today.add(const Duration(days: 3)),
+      ),
+      Owed(
+        id: const Uuid().v4(),
+        direction: OwedDirection.payable,
+        party: 'Office lunch club',
+        note: 'June contribution',
+        amount: 2400,
+        paidAmount: 2400,
+        status: OwedStatus.settled,
+        createdAt: now.subtract(const Duration(days: 60)),
+        settledAt: now.subtract(const Duration(days: 55)),
+      ),
+    ];
   }
 
   static List<MetalRate> _rates(DateTime today) {

@@ -178,3 +178,37 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Re-run the live check from a normal connection:** `set FH_BASE_URL=https://shreyaspkl.github.io/finhealth/` then `node web_tests/live_smoke.js`. It checks the shell, manifest, boot, service-worker scope and an offline reload.
 - **Real-device checklist remains the user's** (plan section 11): Add to Home Screen, standalone status bar/safe areas, keyboard behaviour over amount fields, force-quit persistence, aeroplane-mode launch, backup export to Files and Android-backup import.
 
+
+## Owed ledger — separate from net worth (2026-11)
+
+- **Why a separate table:** lending and borrowing is a cash-flow relationship,
+  not a valuation. Reusing `entries` would have added receivables to Assets,
+  payables to Liabilities, allocation, snapshots, the health score and every
+  existing total. `owed` is its own table and its own Riverpod notifier, so the
+  Home screen, trends and backups keep their exact previous meaning.
+- **Explicit product decision:** owed balances do **not** feed net worth. The tab
+  shows its own "Owed to me / I owe / Net" card. An opt-in "include in net
+  worth" toggle was deliberately not built; if it is wanted later it must be an
+  explicit setting with a clear label, not a silent change.
+- **Schema v3 is additive:** `CREATE TABLE IF NOT EXISTS owed(...)` in both
+  `createV3Schema` (fresh) and `migrateV2ToV3` (upgrade). Existing entries,
+  snapshots, rates and settings are untouched; a v2 database keeps its rows. A
+  migration test opens a real v2 file, upgrades it and compares the resulting
+  column definitions with a fresh v3 database.
+- **Partial payments:** `paid_amount` is stored rather than rewriting `amount`,
+  so the original agreement stays visible. `balance = max(amount - paid, 0)`.
+  Settling sets `paid_amount = amount`, `status = settled` and `settled_at`;
+  reopening clears `settled_at` but keeps the paid amount, which can then be
+  edited.
+- **Backup format is now `schemaVersion: 3`:** `owed` is exported and restored;
+  v1 and v2 files still import (a missing `owed` list means "no records"), and a
+  v3+ file is rejected as newer. Import validates direction/status/amount and
+  duplicate ids before writing, inside the same replace-everything transaction.
+  "Delete all data" and the debug sample loader clear the ledger too.
+- **UI:** grouped per person in each direction, totals per person and overall,
+  open/settled split, search across name and description, four sort modes,
+  overdue/due-in-days chips, payment dialog, edit, reopen, delete with undo.
+- **Web parity:** no platform-specific code; the SQLite-in-IndexedDB path,
+  backup download/import and the 480 px shell needed no changes. Verified in
+  Playwright WebKit and Android.
+

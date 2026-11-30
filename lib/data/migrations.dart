@@ -1,10 +1,17 @@
 import 'package:sqflite/sqflite.dart';
 
-const int finHealthDatabaseVersion = 2;
+const int finHealthDatabaseVersion = 3;
 
-/// Final v2 schema used by fresh installs. The column order intentionally
+/// Final v3 schema used by fresh installs. The column order intentionally
 /// matches the ALTER TABLE sequence in [migrateV1ToV2], which makes schema
 /// comparison tests straightforward.
+Future<void> createV3Schema(Database db) async {
+  await createV2Schema(db);
+  await _createOwedTable(db);
+}
+
+/// The v2 tables, kept byte-identical so upgraded and fresh databases compare
+/// equal column-for-column.
 Future<void> createV2Schema(Database db) async {
   await db.execute('''
     CREATE TABLE entries(
@@ -90,6 +97,29 @@ Future<void> migrateV1ToV2(DatabaseExecutor db) async {
     CREATE TABLE settings(
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
+    )
+  ''');
+}
+
+/// Adds the "owed" ledger. Purely additive: no existing table is touched, so a
+/// v2 database keeps its entries, snapshots, rates and settings.
+Future<void> migrateV2ToV3(DatabaseExecutor db) async {
+  await _createOwedTable(db);
+}
+
+Future<void> _createOwedTable(DatabaseExecutor db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS owed(
+      id TEXT PRIMARY KEY,
+      direction TEXT NOT NULL CHECK(direction IN ('receivable', 'payable')),
+      party TEXT NOT NULL,
+      note TEXT,
+      amount REAL NOT NULL CHECK(amount > 0),
+      paid_amount REAL NOT NULL DEFAULT 0,
+      status TEXT NOT NULL CHECK(status IN ('open', 'settled')),
+      created_at INTEGER NOT NULL,
+      due_date TEXT,
+      settled_at INTEGER
     )
   ''');
 }

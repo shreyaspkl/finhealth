@@ -76,6 +76,7 @@ class EntryRepository {
       await txn.delete('snapshots');
       await txn.delete('rates');
       await txn.delete('settings');
+      await txn.delete('owed');
     });
   }
 }

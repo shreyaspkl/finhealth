@@ -193,13 +193,17 @@ class SettingsScreen extends ConsumerWidget {
       final exported = data.exportedAt == null
           ? 'an unknown date'
           : formatFullDate(data.exportedAt!);
+      final owedSummary = data.owedCount == 0
+          ? ''
+          : ', ${data.owedCount} owed record'
+                '${data.owedCount == 1 ? '' : 's'}';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Restore this backup?'),
           content: Text(
-            '${data.entryCount} holdings and ${data.snapshotCount} snapshots, '
-            'exported $exported.\n\n'
+            '${data.entryCount} holdings and ${data.snapshotCount} snapshots'
+            '$owedSummary, exported $exported.\n\n'
             'This replaces all current data on this device. Backup files are '
             'not encrypted; keep them somewhere safe.',
           ),
@@ -223,11 +227,16 @@ class SettingsScreen extends ConsumerWidget {
       ref.invalidate(snapshotsProvider);
       ref.invalidate(ratesProvider);
       ref.invalidate(appSettingsProvider);
+      ref.invalidate(owedProvider);
       messenger.showSnackBar(
         SnackBar(
           content: Text(
-            'Restored ${data.entryCount} holdings and '
-            '${data.snapshotCount} snapshots.',
+            data.owedCount == 0
+                ? 'Restored ${data.entryCount} holdings and '
+                      '${data.snapshotCount} snapshots.'
+                : 'Restored ${data.entryCount} holdings, '
+                      '${data.snapshotCount} snapshots and '
+                      '${data.owedCount} owed records.',
           ),
         ),
       );
@@ -251,8 +260,8 @@ class SettingsScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete all data?'),
         content: const Text(
-          'This removes every asset, liability, snapshot, metal rate and '
-          'preference from this device. Your theme choice is kept. '
+          'This removes every asset, liability, owed record, snapshot, metal '
+          'rate and preference from this device. Your theme choice is kept. '
           'It cannot be undone.',
         ),
         actions: [
