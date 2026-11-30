@@ -88,12 +88,12 @@ async function addRow(page, { label, amount, planned }) {
   await page.mouse.move(8, 300);
   await page.waitForTimeout(300);
   await page.screenshot({ path: path.join(OUT, 'budget-empty.png') });
-  check('empty month prompts for salary', await waitForLabel(page, 'Set your salary'));
+  check('empty month prompts for salary', await waitForLabel(page, 'Set your income'));
 
   // Salary (the pencil sits inside the summary card, which merges semantics).
   await page.mouse.click(339, 125);
   await page.waitForTimeout(700);
-  await fillField(page, 'Take-home salary', '85000');
+  await fillField(page, 'Amount', '85000');
   await clickText(page, 'Save');
   await page.waitForTimeout(1400);
   check('salary saved', await waitForLabel(page, '85,000'));
@@ -116,7 +116,7 @@ async function addRow(page, { label, amount, planned }) {
   nextLabel.setMonth(nextLabel.getMonth() + 1);
   const monthName = nextLabel.toLocaleString('en-IN', { month: 'short' });
   check('month arrows move to next month', await waitForLabel(page, monthName));
-  check('next month starts empty', await waitForLabel(page, 'Set your salary'));
+  check('next month starts empty', await waitForLabel(page, 'Set your income'));
   await page.mouse.click(40, 79);
   await page.waitForTimeout(900);
 

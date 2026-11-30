@@ -23,7 +23,7 @@ class BudgetScreen extends ConsumerWidget {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Salary this month'),
+        title: const Text('Monthly income'),
         content: Form(
           key: formKey,
           child: TextFormField(
@@ -31,7 +31,10 @@ class BudgetScreen extends ConsumerWidget {
             autofocus: true,
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             inputFormatters: const [IndianAmountInputFormatter()],
-            decoration: const InputDecoration(labelText: 'Take-home salary'),
+            decoration: const InputDecoration(
+              labelText: 'Amount',
+              hintText: 'e.g. take-home pay',
+            ),
             validator: (value) {
               final amount = parseAmount(value ?? '');
               if (amount == null || amount < 0) {
@@ -316,7 +319,10 @@ class _SummaryCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: Text('Salary', style: theme.textTheme.bodySmall),
+                  child: Text(
+                    'Monthly income',
+                    style: theme.textTheme.bodySmall,
+                  ),
                 ),
                 Text(
                   formatInr(data.salary),
@@ -379,7 +385,7 @@ class _SummaryCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 if (data.salary == 0)
-                  Text('Set your salary', style: theme.textTheme.bodySmall),
+                  Text('Set your income', style: theme.textTheme.bodySmall),
               ],
             ),
           ],

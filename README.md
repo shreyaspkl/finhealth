@@ -28,7 +28,7 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
   with a party, description, optional due date, partial payments, open/settled
   filters, per-person totals, search and four sort modes. Deliberately excluded
   from net worth, allocation and snapshots.
-- **Budget** — a month-by-month planner: salary at the top, then plain rows of
+- **Budget** — a month-by-month planner: monthly income at the top, then plain rows of
   description + amount split into **Spent** and **Planned**. Shows spent,
   planned and **Left = salary − spent − planned**, with month arrows, copy-free
   simple entry, undo on delete and over-budget highlighting. Stored per month
@@ -263,7 +263,7 @@ SQLite v4 (migrated in place from v1/v2/v3 without recreating tables):
   (`open`/`settled`), created timestamp, optional due date and settled
   timestamp. It is intentionally **not** part of net worth, allocation or
   snapshots; the tab shows its own totals.
-- `budget_months` — `YYYY-MM` primary key, salary for that month, timestamps.
+- `budget_months` — `YYYY-MM` primary key, monthly income for that month, timestamps.
 - `budget_items` — description, amount, kind (`spent`/`planned`), month,
   created timestamp and sort order. Budget rows are a separate planner: they
   never touch holdings, snapshots or net worth.

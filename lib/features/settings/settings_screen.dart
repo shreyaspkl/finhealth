@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/app_info.dart';
 import '../../core/platform_features.dart';
 import '../../core/formatters.dart';
+import '../../data/backup_files.dart';
 import '../../data/backup_service.dart';
 import '../../state/providers.dart';
 import 'backup_actions.dart';
@@ -241,6 +242,14 @@ class SettingsScreen extends ConsumerWidget {
       ];
       messenger.showSnackBar(
         SnackBar(content: Text('Restored ${restoredParts.join(', ')}.')),
+      );
+    } on BackupFileReadException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } on FormatException {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('That file is not a text backup. Choose a JSON file.'),
+        ),
       );
     } on BackupException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));

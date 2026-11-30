@@ -28,12 +28,19 @@ class _WebBackupFiles implements BackupFiles {
 
   @override
   Future<Uint8List?> pick() async {
+    // FileType.any keeps the file selectable on iOS, where a .json filter can
+    // grey out a backup downloaded into Files. The content is validated after.
     final file = await FilePicker.pickFile(
       dialogTitle: 'Choose a FinHealth backup',
-      type: FileType.custom,
-      allowedExtensions: const ['json'],
+      type: FileType.any,
     );
     if (file == null) return null;
-    return file.readAsBytes();
+    final bytes = await file.readAsBytes();
+    if (bytes.isEmpty) {
+      throw const BackupFileReadException(
+        'That file is empty. Export a fresh backup and try again.',
+      );
+    }
+    return bytes;
   }
 }

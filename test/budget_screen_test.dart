@@ -55,8 +55,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Budget'), findsOneWidget);
-    expect(find.text('Salary'), findsWidgets);
-    expect(find.text('Set your salary'), findsOneWidget);
+    expect(find.text('Monthly income'), findsOneWidget);
+    expect(find.text('Set your income'), findsOneWidget);
     expect(find.text('Spent'), findsWidgets);
     expect(find.text('Planned'), findsWidgets);
     expect(

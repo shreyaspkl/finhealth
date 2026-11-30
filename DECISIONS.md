@@ -289,3 +289,37 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Not verified:** real iPhone — the change is designed for the iOS panning
   behaviour but only the user can confirm it on the device.
 
+
+## Backup import hardening, income label and tab order (1.4.0)
+
+- **Reported bug:** export produced a valid JSON, but restoring that same file
+  did nothing. The web round trip already worked, so the failure was the OS file
+  picker: import used `FileType.custom` + `allowedExtensions: ['json']`, and
+  iOS/Android providers often hand a downloaded backup back with a generic type,
+  leaving it greyed out (or returning null) — no dialog, no error, "nothing
+  happens".
+- **Fix:** import now uses `FileType.any`; the content is validated by
+  `BackupService.parse`. Bytes are read via `PlatformFile.readAsBytes()` with a
+  fallback to `File(path)` (some providers only expose a URI path). Empty or
+  unreadable files now throw `BackupFileReadException`, and the screen shows
+  "Could not read that file…", "That file is not a text backup…" or the existing
+  JSON/FinHealth messages instead of failing silently. Export is unchanged.
+- **Verified:** WebKit exports a v4 file containing holdings, an owed record and
+  a budget row, deletes nothing, re-imports that exact file and confirms the
+  dialog, "Restored 10 holdings…", ₹27,20,000 on Home, the budget row and the
+  owed record (`web_tests/backup_roundtrip_check.js`). On the Android emulator
+  the exported 5.59 kB file was picked from Downloads (both files selectable)
+  and restored; Budget then showed the restored row. Screenshots:
+  `android-saf-pick.png`, `android-restore-dialog.png`,
+  `android-1.4.0-budget.png`.
+- **Budget copy:** "Salary" is now **Monthly income** in the summary, the edit
+  dialog and the empty prompt, so the field works for any income. The DB column
+  stays `salary` (no migration needed for a label change); the model documents
+  that it means monthly income.
+- **Tab order:** Home · Budget · Owed · Holdings · Settings. Settings stays last
+  so the app remains configurable; the previous order was Home · Holdings ·
+  Budget · Owed · Settings.
+- **Not verified:** a real iPhone import. The picker change directly targets the
+  greyed-out/nil-result behaviour, and the failure path now always shows a
+  message, so a repeat attempt will either import or say why.
+

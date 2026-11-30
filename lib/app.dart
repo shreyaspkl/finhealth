@@ -94,9 +94,9 @@ class _AppShellState extends State<AppShell> {
         index: _index,
         children: const [
           HomeScreen(),
-          HoldingsScreen(),
           BudgetScreen(),
           OwedScreen(),
+          HoldingsScreen(),
           SettingsScreen(),
         ],
       ),
@@ -110,11 +110,6 @@ class _AppShellState extends State<AppShell> {
             label: 'Home',
           ),
           NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-            label: 'Holdings',
-          ),
-          NavigationDestination(
             icon: Icon(Icons.calendar_month_outlined),
             selectedIcon: Icon(Icons.calendar_month_rounded),
             label: 'Budget',
@@ -123,6 +118,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.handshake_outlined),
             selectedIcon: Icon(Icons.handshake_rounded),
             label: 'Owed',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.account_balance_wallet_outlined),
+            selectedIcon: Icon(Icons.account_balance_wallet_rounded),
+            label: 'Holdings',
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
