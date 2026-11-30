@@ -28,6 +28,11 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
   with a party, description, optional due date, partial payments, open/settled
   filters, per-person totals, search and four sort modes. Deliberately excluded
   from net worth, allocation and snapshots.
+- **Budget** — a month-by-month planner: salary at the top, then plain rows of
+  description + amount split into **Spent** and **Planned**. Shows spent,
+  planned and **Left = salary − spent − planned**, with month arrows, copy-free
+  simple entry, undo on delete and over-budget highlighting. Stored per month
+  and kept out of holdings and net worth.
 - **Add / Edit** — category-driven form with FD/RD auto-calculation, loan
   EMI/tenure calculator, gold/silver by grams with a shared rate sheet, tags,
   reminders, notes, live Indian grouping and inline validation.
@@ -192,17 +197,18 @@ flutter test
 
 The test suite covers INR formatting (including live input grouping), the net
 worth and allocation maths, FD/RD/loan/returns/health-score calculations, the
-v1→v2→v3 migrations, the owed ledger, the backup round trip (including v2 files
-without the ledger), and SQLite repository CRUD / persistence. There are
-currently **87 tests**. Repository tests use `sqflite_common_ffi` with an
-in-memory database, so they run on the desktop VM.
+v1→v2→v3→v4 migrations, the owed ledger, the monthly budget planner, the backup
+round trip (including v2 files without the newer tables), and SQLite repository
+CRUD / persistence. There are currently **99 tests**. Repository tests use
+`sqflite_common_ffi` with an in-memory database, so they run on the desktop VM.
 
 ## Demo data
 
 In a debug build, open **Settings → Load sample data**. This replaces all local
 data with a richer Indian portfolio (14 entries), 12 months of monthly
-snapshots, gold/silver rates, allocation targets, monthly expenses and four owed
-records so every implemented feature is visible. It is hidden in release builds.
+snapshots, gold/silver rates, allocation targets, monthly expenses, four owed
+records and a sample budget month so every implemented feature is visible. It is
+hidden in release builds.
 
 ## Project layout
 
@@ -211,12 +217,13 @@ lib/
   main.dart                 # opens the DB, injects it into Riverpod
   app.dart                  # MaterialApp, theme mode, navigation shell
   core/                     # theme, formatters, categories, dates, constants
-  data/                     # SQLite v3, migrations, repositories, backup, sample
+  data/                     # SQLite v4, migrations, repositories, backup, sample
   domain/                   # models + pure FD/RD/loan/returns/health/trend maths
   state/                    # Riverpod providers and async notifiers
   features/
     home/                   # dashboard, charts (v1.1 upgrades pending)
     holdings/               # search/sort/filter, stale states, details
+    budget/                 # month planner: salary, spent/planned rows
     owed/                   # lending/borrowing ledger, payments, settle, undo
     entry_form/             # category-driven add/edit form
     settings/               # backup, theme, metal-rate sheet, about
@@ -240,7 +247,7 @@ The full layered architecture and read/write data flow are in
 
 ## Data model
 
-SQLite v3 (migrated in place from v1/v2 without recreating tables):
+SQLite v4 (migrated in place from v1/v2/v3 without recreating tables):
 
 - `entries` — id, name, category, type (`asset`/`liability`), cached current
   value, optional invested amount, notes, timestamps, plus value mode
@@ -256,6 +263,10 @@ SQLite v3 (migrated in place from v1/v2 without recreating tables):
   (`open`/`settled`), created timestamp, optional due date and settled
   timestamp. It is intentionally **not** part of net worth, allocation or
   snapshots; the tab shows its own totals.
+- `budget_months` — `YYYY-MM` primary key, salary for that month, timestamps.
+- `budget_items` — description, amount, kind (`spent`/`planned`), month,
+  created timestamp and sort order. Budget rows are a separate planner: they
+  never touch holdings, snapshots or net worth.
 
 The source of truth for display/totals is `effectiveValue(entry, rates, today)`:
 manual uses the cached value, weight uses grams × rate, and FD/RD accrue. The
@@ -323,6 +334,14 @@ Owed ledger captures (`screenshots/web/`, Playwright WebKit, iPhone 14 profile):
 | `owed-form-payable.png` | New record: I owe |
 | `owed-list.png` | Grouped list, partial payment, net position |
 | `owed-dark.png` | Owed tab, dark mode |
+
+Budget planner captures (`screenshots/web/`, Playwright WebKit, iPhone 14 profile):
+
+| File | Screen |
+|---|---|
+| `budget-empty.png` | Budget tab, empty month, salary prompt |
+| `budget-data.png` | Salary ₹85,000, spent ₹8,000, planned ₹18,000, left ₹59,000 |
+| `budget-dark.png` | Budget tab, dark mode |
 
 ## Known limitations
 

@@ -212,3 +212,39 @@ Running log of choices and trade-offs for the FinHealth MVP.
   backup download/import and the 480 px shell needed no changes. Verified in
   Playwright WebKit and Android.
 
+
+## Budget planner — simple rows, not an expense tracker (2026-12)
+
+- **Shape decided with the user:** every row is just a description and an
+  amount. No categories, no notes, no split transactions. Rows are either
+  **Spent** or **Planned**, so the same screen answers "where did it go" and
+  "where is the rest supposed to go".
+- **Left = salary − spent − planned.** Chosen by the user over "salary − spent":
+  planned money is committed, so it should not look available. Negative values
+  show "Over by ₹…" in the error colour and a full progress bar.
+- **Why not reuse `entries`:** budget rows are plans and cash-flow, not
+  valuations. Keeping them in `budget_months` / `budget_items` leaves Home,
+  allocation, snapshots, health score and every existing total untouched.
+- **Schema v4 is additive:** `budget_months(month TEXT PK, salary, timestamps)`
+  and `budget_items(id, month, kind, label, amount, created_at, sort_order)`
+  with an index on `month`. Both `createV4Schema` and `migrateV3ToV4` use the
+  same `CREATE TABLE IF NOT EXISTS` statements; a migration test opens a real
+  v3 file, upgrades it, writes budget rows and compares the schema with a fresh
+  v4 database.
+- **Per-month isolation:** rows carry the `YYYY-MM` key, so deleting a month
+  removes only that month's salary and rows. The selected month lives in its own
+  Riverpod notifier, defaulting to the current month; the screen rebuilds when
+  it changes.
+- **Backup is now `schemaVersion: 4`:** exports/imports `budgetMonths` and
+  `budgetItems`, still accepts v1–v3 files (missing lists mean "no budget"), and
+  validates month keys, kinds, amounts, labels and duplicate ids. Restore,
+  delete-all and the debug sample loader cover the tables.
+- **No fake actuals:** the app has no expense feed, so "Spent" is only what the
+  user typed. Nothing claims to be synced from bank data. No recurring rows, no
+  auto-rollover: a future month starts empty on purpose.
+- **Five tabs:** Home, Holdings, Budget, Owed, Settings. This is the practical
+  maximum for the Material bottom bar on a 390 px phone; labels still fit.
+- **Web parity:** pure Dart and the same SQL on both platforms; no conditional
+  imports were needed. Verified in Playwright WebKit and on the Android emulator
+  with a real v3→v4 upgrade.
+

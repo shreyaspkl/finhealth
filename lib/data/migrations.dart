@@ -1,10 +1,15 @@
 import 'package:sqflite/sqflite.dart';
 
-const int finHealthDatabaseVersion = 3;
+const int finHealthDatabaseVersion = 4;
 
-/// Final v3 schema used by fresh installs. The column order intentionally
+/// Final v4 schema used by fresh installs. The column order intentionally
 /// matches the ALTER TABLE sequence in [migrateV1ToV2], which makes schema
 /// comparison tests straightforward.
+Future<void> createV4Schema(Database db) async {
+  await createV3Schema(db);
+  await _createBudgetTables(db);
+}
+
 Future<void> createV3Schema(Database db) async {
   await createV2Schema(db);
   await _createOwedTable(db);
@@ -122,4 +127,35 @@ Future<void> _createOwedTable(DatabaseExecutor db) async {
       settled_at INTEGER
     )
   ''');
+}
+
+/// Adds the monthly budget planner. Additive like v3: no existing table moves.
+Future<void> migrateV3ToV4(DatabaseExecutor db) async {
+  await _createBudgetTables(db);
+}
+
+Future<void> _createBudgetTables(DatabaseExecutor db) async {
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS budget_months(
+      month TEXT PRIMARY KEY,
+      salary REAL NOT NULL DEFAULT 0,
+      created_at INTEGER NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  ''');
+  await db.execute('''
+    CREATE TABLE IF NOT EXISTS budget_items(
+      id TEXT PRIMARY KEY,
+      month TEXT NOT NULL,
+      kind TEXT NOT NULL CHECK(kind IN ('spent', 'planned')),
+      label TEXT NOT NULL,
+      amount REAL NOT NULL CHECK(amount >= 0),
+      created_at INTEGER NOT NULL,
+      sort_order INTEGER NOT NULL DEFAULT 0
+    )
+  ''');
+  await db.execute(
+    'CREATE INDEX IF NOT EXISTS budget_items_month '
+    'ON budget_items(month)',
+  );
 }

@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../core/app_info.dart';
 import '../data/backup_files.dart';
 import '../data/backup_service.dart';
+import '../data/budget_repository.dart';
 import '../data/entry_repository.dart';
 import '../data/owed_repository.dart';
 import '../data/rates_repository.dart';
@@ -14,6 +15,7 @@ import '../data/settings_repository.dart';
 import '../data/settings_store.dart';
 import '../data/snapshot_repository.dart';
 import '../domain/app_settings.dart';
+import '../domain/budget.dart';
 import '../domain/entry.dart';
 import '../domain/metal_rate.dart';
 import '../domain/net_worth_summary.dart';
@@ -49,6 +51,10 @@ final owedRepositoryProvider = Provider<OwedRepository>((ref) {
   return OwedRepository(ref.watch(databaseProvider));
 });
 
+final budgetRepositoryProvider = Provider<BudgetRepository>((ref) {
+  return BudgetRepository(ref.watch(databaseProvider));
+});
+
 final settingsStoreProvider = Provider<SettingsStore>((ref) {
   return createSettingsStore(ref.watch(databaseProvider));
 });
@@ -61,6 +67,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     ref.watch(ratesRepositoryProvider),
     ref.watch(settingsRepositoryProvider),
     ref.watch(owedRepositoryProvider),
+    ref.watch(budgetRepositoryProvider),
   );
 });
 
@@ -129,6 +136,7 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
     ref.invalidate(ratesProvider);
     ref.invalidate(appSettingsProvider);
     ref.invalidate(owedProvider);
+    ref.invalidate(budgetProvider);
   }
 
   /// Writes today's snapshot from effective values. Called after a rate change
@@ -221,6 +229,102 @@ final owedTotalsProvider = Provider<OwedTotals>((ref) {
   final items = ref.watch(owedProvider).value ?? const <Owed>[];
   return OwedTotals.from(items);
 });
+
+/// The month the Budget tab is showing. Defaults to the current month.
+final selectedBudgetMonthProvider =
+    NotifierProvider<SelectedBudgetMonthNotifier, DateTime>(
+      SelectedBudgetMonthNotifier.new,
+    );
+
+class SelectedBudgetMonthNotifier extends Notifier<DateTime> {
+  @override
+  DateTime build() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
+  }
+
+  void set(DateTime month) => state = normalizeBudgetMonth(month);
+
+  void shift(int delta) {
+    state = DateTime(state.year, state.month + delta);
+  }
+}
+
+final budgetProvider = AsyncNotifierProvider<BudgetNotifier, BudgetData>(
+  BudgetNotifier.new,
+);
+
+class BudgetNotifier extends AsyncNotifier<BudgetData> {
+  String get _monthKey => budgetMonthKey(ref.read(selectedBudgetMonthProvider));
+
+  @override
+  Future<BudgetData> build() async {
+    final month = ref.watch(selectedBudgetMonthProvider);
+    return _load(budgetMonthKey(month));
+  }
+
+  Future<BudgetData> _load(String key) async {
+    final repo = ref.read(budgetRepositoryProvider);
+    return BudgetData(
+      month: await repo.getMonth(key),
+      items: await repo.getItems(key),
+    );
+  }
+
+  Future<void> setSalary(double salary) async {
+    await ref.read(budgetRepositoryProvider).setSalary(_monthKey, salary);
+    await _reload();
+  }
+
+  Future<void> addItem(BudgetItem item) async {
+    await ref.read(budgetRepositoryProvider).createItem(item);
+    await _reload();
+  }
+
+  Future<void> updateItem(BudgetItem item) async {
+    await ref.read(budgetRepositoryProvider).updateItem(item);
+    await _reload();
+  }
+
+  Future<void> deleteItem(String id) async {
+    final previous = state.value?.items ?? const <BudgetItem>[];
+    state = AsyncData(
+      BudgetData(
+        month: state.value?.month,
+        items: previous.where((item) => item.id != id).toList(),
+      ),
+    );
+    try {
+      await ref.read(budgetRepositoryProvider).deleteItem(id);
+      await _reload();
+    } catch (_) {
+      state = AsyncData(BudgetData(month: state.value?.month, items: previous));
+      rethrow;
+    }
+  }
+
+  Future<void> restoreItem(BudgetItem item) async {
+    await ref.read(budgetRepositoryProvider).restoreItem(item);
+    await _reload();
+  }
+
+  Future<void> deleteMonth() async {
+    await ref.read(budgetRepositoryProvider).deleteMonth(_monthKey);
+    await _reload();
+  }
+
+  void showMonth(DateTime month) {
+    ref.read(selectedBudgetMonthProvider.notifier).set(month);
+  }
+
+  void shiftMonth(int delta) {
+    ref.read(selectedBudgetMonthProvider.notifier).shift(delta);
+  }
+
+  Future<void> _reload() async {
+    state = AsyncData(await _load(_monthKey));
+  }
+}
 
 final snapshotsProvider =
     AsyncNotifierProvider<SnapshotsNotifier, List<Snapshot>>(

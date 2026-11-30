@@ -2,10 +2,12 @@ import 'dart:convert';
 
 import 'package:sqflite/sqflite.dart';
 
+import '../domain/budget.dart';
 import '../domain/entry.dart';
 import '../domain/metal_rate.dart';
 import '../domain/owed.dart';
 import '../domain/snapshot.dart';
+import 'budget_repository.dart';
 import 'entry_repository.dart';
 import 'owed_repository.dart';
 import 'rates_repository.dart';
@@ -29,6 +31,8 @@ class BackupData {
     required this.rates,
     required this.settings,
     this.owed = const [],
+    this.budgetMonths = const [],
+    this.budgetItems = const [],
     this.exportedAt,
   });
 
@@ -39,10 +43,13 @@ class BackupData {
   final List<MetalRate> rates;
   final Map<String, Object?> settings;
   final List<Owed> owed;
+  final List<BudgetMonth> budgetMonths;
+  final List<BudgetItem> budgetItems;
 
   int get entryCount => entries.length;
   int get snapshotCount => snapshots.length;
   int get owedCount => owed.length;
+  int get budgetItemCount => budgetItems.length;
 }
 
 class BackupService {
@@ -53,6 +60,7 @@ class BackupService {
     this._rates,
     this._settings,
     this._owed,
+    this._budget,
   );
 
   final Database _db;
@@ -61,8 +69,9 @@ class BackupService {
   final RatesRepository _rates;
   final SettingsRepository _settings;
   final OwedRepository _owed;
+  final BudgetRepository _budget;
 
-  static const int schemaVersion = 3;
+  static const int schemaVersion = 4;
 
   Future<String> exportJson({required String appVersion}) async {
     final entries = await _entries.getAll();
@@ -70,6 +79,8 @@ class BackupService {
     final rates = await _rates.getAll();
     final settings = await _settings.getAll();
     final owed = await _owed.getAll();
+    final budgetMonths = await _budget.getAllMonths();
+    final budgetItems = await _budget.getAllItems();
     final payload = <String, Object?>{
       'app': 'finhealth',
       'schemaVersion': schemaVersion,
@@ -79,6 +90,8 @@ class BackupService {
       'snapshots': [for (final snapshot in snapshots) snapshot.toMap()],
       'rates': [for (final rate in rates) rate.toMap()],
       'owed': [for (final item in owed) item.toMap()],
+      'budgetMonths': [for (final month in budgetMonths) month.toMap()],
+      'budgetItems': [for (final item in budgetItems) item.toMap()],
       'settings': settings,
     };
     return const JsonEncoder.withIndent('  ').convert(payload);
@@ -184,6 +197,43 @@ class BackupService {
       }
     }
 
+    // v1–v3 backups predate the budget planner, so missing lists are valid.
+    final budgetMonths = <BudgetMonth>[];
+    final rawMonths = map['budgetMonths'];
+    if (rawMonths is List) {
+      try {
+        for (final item in rawMonths) {
+          if (item is! Map) {
+            throw const FormatException('budget month is not an object');
+          }
+          budgetMonths.add(
+            BudgetMonth.fromMap(Map<String, Object?>.from(item)),
+          );
+        }
+      } catch (_) {
+        throw const BackupException(
+          'This backup contains an invalid budget month.',
+        );
+      }
+    }
+
+    final budgetItems = <BudgetItem>[];
+    final rawBudgetItems = map['budgetItems'];
+    if (rawBudgetItems is List) {
+      try {
+        for (final item in rawBudgetItems) {
+          if (item is! Map) {
+            throw const FormatException('budget item is not an object');
+          }
+          budgetItems.add(BudgetItem.fromMap(Map<String, Object?>.from(item)));
+        }
+      } catch (_) {
+        throw const BackupException(
+          'This backup contains an invalid budget line.',
+        );
+      }
+    }
+
     DateTime? exportedAt;
     final rawExportedAt = map['exportedAt'];
     if (rawExportedAt is String) {
@@ -211,6 +261,34 @@ class BackupService {
       }
     }
 
+    final monthKeys = <String>{};
+    for (final month in budgetMonths) {
+      if (!monthKeys.add(month.month)) {
+        throw const BackupException(
+          'This backup contains duplicate budget months.',
+        );
+      }
+      if (month.salary < 0) {
+        throw const BackupException(
+          'This backup contains an invalid budget month.',
+        );
+      }
+    }
+
+    final budgetIds = <String>{};
+    for (final item in budgetItems) {
+      if (!budgetIds.add(item.id)) {
+        throw const BackupException(
+          'This backup contains duplicate budget line IDs.',
+        );
+      }
+      if (item.label.isEmpty || item.amount < 0) {
+        throw const BackupException(
+          'This backup contains an invalid budget line.',
+        );
+      }
+    }
+
     return BackupData(
       schemaVersion: version,
       exportedAt: exportedAt,
@@ -219,6 +297,8 @@ class BackupService {
       rates: rates,
       settings: settings,
       owed: owed,
+      budgetMonths: budgetMonths,
+      budgetItems: budgetItems,
     );
   }
 
@@ -231,6 +311,8 @@ class BackupService {
       await txn.delete('rates');
       await txn.delete('settings');
       await txn.delete('owed');
+      await txn.delete('budget_items');
+      await txn.delete('budget_months');
 
       for (final entry in data.entries) {
         await txn.insert('entries', entry.toMap());
@@ -243,6 +325,12 @@ class BackupService {
       }
       for (final item in data.owed) {
         await txn.insert('owed', item.toMap());
+      }
+      for (final month in data.budgetMonths) {
+        await txn.insert('budget_months', month.toMap());
+      }
+      for (final item in data.budgetItems) {
+        await txn.insert('budget_items', item.toMap());
       }
       if (data.settings.isNotEmpty) {
         await _settings.setAll(data.settings, txn);

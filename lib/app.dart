@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/platform_features.dart';
 import 'core/theme.dart';
+import 'features/budget/budget_screen.dart';
 import 'features/holdings/holdings_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/install/install_guide_screen.dart';
@@ -94,6 +95,7 @@ class _AppShellState extends State<AppShell> {
         children: const [
           HomeScreen(),
           HoldingsScreen(),
+          BudgetScreen(),
           OwedScreen(),
           SettingsScreen(),
         ],
@@ -111,6 +113,11 @@ class _AppShellState extends State<AppShell> {
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet_rounded),
             label: 'Holdings',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month_rounded),
+            label: 'Budget',
           ),
           NavigationDestination(
             icon: Icon(Icons.handshake_outlined),

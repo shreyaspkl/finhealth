@@ -197,13 +197,17 @@ class SettingsScreen extends ConsumerWidget {
           ? ''
           : ', ${data.owedCount} owed record'
                 '${data.owedCount == 1 ? '' : 's'}';
+      final budgetSummary = data.budgetItemCount == 0
+          ? ''
+          : ' and ${data.budgetItemCount} budget row'
+                '${data.budgetItemCount == 1 ? '' : 's'}';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (dialogContext) => AlertDialog(
           title: const Text('Restore this backup?'),
           content: Text(
             '${data.entryCount} holdings and ${data.snapshotCount} snapshots'
-            '$owedSummary, exported $exported.\n\n'
+            '$owedSummary$budgetSummary, exported $exported.\n\n'
             'This replaces all current data on this device. Backup files are '
             'not encrypted; keep them somewhere safe.',
           ),
@@ -228,17 +232,15 @@ class SettingsScreen extends ConsumerWidget {
       ref.invalidate(ratesProvider);
       ref.invalidate(appSettingsProvider);
       ref.invalidate(owedProvider);
+      ref.invalidate(budgetProvider);
+      final restoredParts = <String>[
+        '${data.entryCount} holdings',
+        '${data.snapshotCount} snapshots',
+        if (data.owedCount > 0) '${data.owedCount} owed records',
+        if (data.budgetItemCount > 0) '${data.budgetItemCount} budget rows',
+      ];
       messenger.showSnackBar(
-        SnackBar(
-          content: Text(
-            data.owedCount == 0
-                ? 'Restored ${data.entryCount} holdings and '
-                      '${data.snapshotCount} snapshots.'
-                : 'Restored ${data.entryCount} holdings, '
-                      '${data.snapshotCount} snapshots and '
-                      '${data.owedCount} owed records.',
-          ),
-        ),
+        SnackBar(content: Text('Restored ${restoredParts.join(', ')}.')),
       );
     } on BackupException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
@@ -260,9 +262,9 @@ class SettingsScreen extends ConsumerWidget {
       builder: (dialogContext) => AlertDialog(
         title: const Text('Delete all data?'),
         content: const Text(
-          'This removes every asset, liability, owed record, snapshot, metal '
-          'rate and preference from this device. Your theme choice is kept. '
-          'It cannot be undone.',
+          'This removes every asset, liability, owed record, budget row, '
+          'snapshot, metal rate and preference from this device. Your theme '
+          'choice is kept. It cannot be undone.',
         ),
         actions: [
           TextButton(

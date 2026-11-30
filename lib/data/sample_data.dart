@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 
 import '../core/categories.dart';
 import '../core/dates.dart';
+import '../domain/budget.dart';
 import '../domain/effective_value.dart';
 import '../domain/entry.dart';
 import '../domain/loan.dart';
@@ -36,6 +37,8 @@ abstract final class SampleData {
       await txn.delete('rates');
       await txn.delete('settings');
       await txn.delete('owed');
+      await txn.delete('budget_items');
+      await txn.delete('budget_months');
 
       for (final rate in rates) {
         await txn.insert('rates', rate.toMap());
@@ -52,6 +55,19 @@ abstract final class SampleData {
       }
       for (final item in _owed(today, now)) {
         await txn.insert('owed', item.toMap());
+      }
+      final budgetMonth = budgetMonthKey(now);
+      await txn.insert(
+        'budget_months',
+        BudgetMonth(
+          month: budgetMonth,
+          salary: 85000,
+          createdAt: now,
+          updatedAt: now,
+        ).toMap(),
+      );
+      for (final item in _budget(budgetMonth, now)) {
+        await txn.insert('budget_items', item.toMap());
       }
       for (final setting in _settings().entries) {
         await txn.insert('settings', {
@@ -103,6 +119,30 @@ abstract final class SampleData {
         createdAt: now.subtract(const Duration(days: 60)),
         settledAt: now.subtract(const Duration(days: 55)),
       ),
+    ];
+  }
+
+  static List<BudgetItem> _budget(String month, DateTime now) {
+    final rows = <(String, BudgetKind, double)>[
+      ('Groceries', BudgetKind.spent, 6200),
+      ('Petrol', BudgetKind.spent, 1800),
+      ('Electricity bill', BudgetKind.spent, 2400),
+      ('Eating out', BudgetKind.spent, 3900),
+      ('House rent', BudgetKind.planned, 18000),
+      ('SIP', BudgetKind.planned, 10000),
+      ('Insurance', BudgetKind.planned, 2400),
+    ];
+    return [
+      for (var i = 0; i < rows.length; i++)
+        BudgetItem(
+          id: const Uuid().v4(),
+          month: month,
+          kind: rows[i].$2,
+          label: rows[i].$1,
+          amount: rows[i].$3,
+          createdAt: now,
+          sortOrder: i,
+        ),
     ];
   }
 

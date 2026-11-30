@@ -2,12 +2,14 @@ import 'dart:convert';
 
 import 'package:finhealth/core/categories.dart';
 import 'package:finhealth/data/backup_service.dart';
+import 'package:finhealth/data/budget_repository.dart';
 import 'package:finhealth/data/database.dart';
 import 'package:finhealth/data/entry_repository.dart';
 import 'package:finhealth/data/owed_repository.dart';
 import 'package:finhealth/data/rates_repository.dart';
 import 'package:finhealth/data/settings_repository.dart';
 import 'package:finhealth/data/snapshot_repository.dart';
+import 'package:finhealth/domain/budget.dart';
 import 'package:finhealth/domain/entry.dart';
 import 'package:finhealth/domain/metal_rate.dart';
 import 'package:finhealth/domain/owed.dart';
@@ -46,6 +48,7 @@ void main() {
   late RatesRepository rates;
   late SettingsRepository settings;
   late OwedRepository owed;
+  late BudgetRepository budget;
   late BackupService service;
 
   setUp(() async {
@@ -55,7 +58,16 @@ void main() {
     rates = RatesRepository(db);
     settings = SettingsRepository(db);
     owed = OwedRepository(db);
-    service = BackupService(db, entries, snapshots, rates, settings, owed);
+    budget = BudgetRepository(db);
+    service = BackupService(
+      db,
+      entries,
+      snapshots,
+      rates,
+      settings,
+      owed,
+      budget,
+    );
   });
 
   tearDown(() async {
@@ -86,6 +98,27 @@ void main() {
           paidAmount: 2500,
           createdAt: DateTime(2026, 1, 3),
           dueDate: DateTime(2026, 2, 1),
+        ),
+      );
+      await budget.setSalary('2026-01', 85000);
+      await budget.createItem(
+        BudgetItem(
+          id: 'budget-1',
+          month: '2026-01',
+          kind: BudgetKind.planned,
+          label: 'House rent',
+          amount: 18000,
+          createdAt: DateTime(2026, 1, 2),
+        ),
+      );
+      await budget.createItem(
+        BudgetItem(
+          id: 'budget-2',
+          month: '2026-01',
+          kind: BudgetKind.spent,
+          label: 'Groceries',
+          amount: 6200,
+          createdAt: DateTime(2026, 1, 4),
         ),
       );
 
@@ -125,6 +158,18 @@ void main() {
       expect(restoredOwed.direction, OwedDirection.payable);
       expect(restoredOwed.balance, 7000);
       expect(restoredOwed.dueDate, DateTime(2026, 2, 1));
+
+      final restoredMonth = await budget.getMonth('2026-01');
+      expect(restoredMonth?.salary, 85000);
+      final restoredItems = await budget.getItems('2026-01');
+      expect(restoredItems, hasLength(2));
+      final restoredData = BudgetData(
+        month: restoredMonth,
+        items: restoredItems,
+      );
+      expect(restoredData.spent, 6200);
+      expect(restoredData.planned, 18000);
+      expect(restoredData.left, 85000 - 6200 - 18000);
     },
   );
 
@@ -178,7 +223,7 @@ void main() {
       () => service.parse(
         jsonEncode({
           'app': 'finhealth',
-          'schemaVersion': 4,
+          'schemaVersion': 5,
           'entries': [],
           'snapshots': [],
         }),
@@ -215,7 +260,7 @@ void main() {
     );
   });
 
-  test('a v2 backup without owed still restores an empty ledger', () async {
+  test('a v2 backup without binary tables restores empties', () async {
     final v2 = jsonEncode({
       'app': 'finhealth',
       'schemaVersion': 2,
@@ -228,6 +273,7 @@ void main() {
     final parsed = service.parse(v2);
     expect(parsed.schemaVersion, 2);
     expect(parsed.owedCount, 0);
+    expect(parsed.budgetItemCount, 0);
 
     await owed.create(
       Owed(
@@ -238,8 +284,11 @@ void main() {
         createdAt: DateTime(2026, 1, 1),
       ),
     );
+    await budget.setSalary('2026-01', 5000);
     await service.restore(parsed);
     expect(await owed.getAll(), isEmpty);
+    expect(await budget.getMonth('2026-01'), isNull);
+    expect(await budget.getItems('2026-01'), isEmpty);
   });
 
   test('invalid import leaves existing data untouched', () async {
