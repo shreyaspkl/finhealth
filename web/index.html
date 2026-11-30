@@ -40,6 +40,12 @@
       height: 100%;
       background: var(--fh-bg);
       overscroll-behavior: none;
+      /* An app shell has nothing to scroll. Pinning the document stops iOS
+         Safari from scrolling the whole Flutter canvas away when a text field
+         near the bottom is focused. */
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
     }
     body {
       box-sizing: border-box;
@@ -154,6 +160,22 @@
           window.setTimeout(seedCache, 1500);
         });
       }
+      // iOS also pans the visual viewport on focus. Reset the document so the
+      // Flutter canvas cannot be scrolled out of view.
+      function pinToTop() {
+        if (window.scrollX !== 0 || window.scrollY !== 0) {
+          window.scrollTo(0, 0);
+        }
+      }
+      window.addEventListener('scroll', pinToTop, { passive: true });
+      window.addEventListener(
+        'focusin',
+        function () {
+          window.setTimeout(pinToTop, 50);
+          window.setTimeout(pinToTop, 350);
+        },
+        true,
+      );
       window.setTimeout(hide, 20000);
       window.setTimeout(function () {
         if (loading && !loading.classList.contains('hidden')) {

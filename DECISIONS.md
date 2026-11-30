@@ -268,3 +268,24 @@ Running log of choices and trade-offs for the FinHealth MVP.
 - **Regression test:** `budget_screen_test.dart` simulates a 300 px keyboard
   inset in a 390×664 viewport and asserts both text fields stay fully on screen.
 
+
+## Budget row editor moved from a bottom sheet to a page (1.3.2)
+
+- **Why:** on iOS, focusing a text field inside a modal bottom sheet makes
+  Safari pan/scroll the whole page (Flutter web reports no keyboard insets), so
+  the entire canvas — including the field being edited — was pushed off-screen.
+  Android looked fine because `adjustResize` + insets behaved as expected.
+- **Fix:** `BudgetItemScreen` replaces the sheet. It is a normal route with the
+  form near the top, a Save action in the app bar and a Save button in the form,
+  all inside a scroll view. There is far less page to pan, so the fields stay
+  visible above the iOS keyboard.
+- **Shell hardening:** `web/index.html` pins the document (`position: fixed;
+  inset: 0; overflow: hidden`) and resets `scrollTo(0,0)` on focus/scroll, so
+  the Flutter canvas cannot be scrolled away on iOS.
+- **Verified:** Android emulator with the on-screen keyboard — fields, app-bar
+  Save and Save button all visible, row saved; WebKit suite still passes;
+  widget test simulates a 300 px inset and asserts both fields stay on screen.
+  Website now reports 1.3.2 (6).
+- **Not verified:** real iPhone — the change is designed for the iOS panning
+  behaviour but only the user can confirm it on the device.
+

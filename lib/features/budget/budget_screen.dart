@@ -1,10 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:uuid/uuid.dart';
 
 import '../../core/formatters.dart';
 import '../../domain/budget.dart';
 import '../../state/providers.dart';
+import 'budget_item_screen.dart';
 
 enum _BudgetMenu { thisMonth, nextMonth, deleteMonth }
 
@@ -72,12 +72,14 @@ class BudgetScreen extends ConsumerWidget {
     required BudgetKind initialKind,
     BudgetItem? item,
   }) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      builder: (_) =>
-          _ItemSheet(monthKey: monthKey, initialKind: initialKind, item: item),
+    return Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => BudgetItemScreen(
+          monthKey: monthKey,
+          initialKind: initialKind,
+          item: item,
+        ),
+      ),
     );
   }
 
@@ -575,185 +577,6 @@ class _BudgetRow extends StatelessWidget {
 }
 
 enum _RowAction { edit, delete }
-
-class _ItemSheet extends ConsumerStatefulWidget {
-  const _ItemSheet({
-    required this.monthKey,
-    required this.initialKind,
-    this.item,
-  });
-
-  final String monthKey;
-  final BudgetKind initialKind;
-  final BudgetItem? item;
-
-  @override
-  ConsumerState<_ItemSheet> createState() => _ItemSheetState();
-}
-
-class _ItemSheetState extends ConsumerState<_ItemSheet> {
-  final _formKey = GlobalKey<FormState>();
-  late final TextEditingController _label = TextEditingController(
-    text: widget.item?.label ?? '',
-  );
-  late final TextEditingController _amount = TextEditingController(
-    text: widget.item == null ? '' : formatAmountInput(widget.item!.amount),
-  );
-  late BudgetKind _kind = widget.item?.kind ?? widget.initialKind;
-  bool _saving = false;
-
-  @override
-  void dispose() {
-    _label.dispose();
-    _amount.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate() || _saving) return;
-    setState(() => _saving = true);
-    final notifier = ref.read(budgetProvider.notifier);
-    final amount = parseAmount(_amount.text) ?? 0;
-    final label = _label.text.trim();
-    try {
-      if (widget.item == null) {
-        await notifier.addItem(
-          BudgetItem(
-            id: const Uuid().v4(),
-            month: widget.monthKey,
-            kind: _kind,
-            label: label,
-            amount: amount,
-            createdAt: DateTime.now(),
-          ),
-        );
-      } else {
-        await notifier.updateItem(
-          widget.item!.copyWith(kind: _kind, label: label, amount: amount),
-        );
-      }
-      if (mounted) Navigator.of(context).pop();
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Could not save this row.')));
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final media = MediaQuery.of(context);
-    // Bottom sheets are anchored to the bottom edge, so the keyboard inset has
-    // to be applied here. The scroll view keeps the focused field reachable;
-    // without it the fields were pushed above the top of the screen.
-    final maxHeight =
-        (media.size.height - media.viewInsets.bottom - media.padding.top - 32)
-            .clamp(280.0, media.size.height);
-    return AnimatedPadding(
-      duration: const Duration(milliseconds: 150),
-      curve: Curves.easeOut,
-      padding: EdgeInsets.only(bottom: media.viewInsets.bottom),
-      child: ConstrainedBox(
-        constraints: BoxConstraints(maxHeight: maxHeight),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Flexible(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-                child: Form(
-                  key: _formKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        widget.item == null
-                            ? 'Add budget row'
-                            : 'Edit budget row',
-                        style: theme.textTheme.titleMedium,
-                      ),
-                      const SizedBox(height: 16),
-                      SegmentedButton<BudgetKind>(
-                        segments: const [
-                          ButtonSegment(
-                            value: BudgetKind.spent,
-                            label: Text('Spent'),
-                            icon: Icon(Icons.receipt_long_outlined),
-                          ),
-                          ButtonSegment(
-                            value: BudgetKind.planned,
-                            label: Text('Planned'),
-                            icon: Icon(Icons.event_outlined),
-                          ),
-                        ],
-                        selected: {_kind},
-                        showSelectedIcon: false,
-                        expandedInsets: EdgeInsets.zero,
-                        onSelectionChanged: (selection) {
-                          setState(() => _kind = selection.first);
-                        },
-                      ),
-                      const SizedBox(height: 16),
-                      TextFormField(
-                        controller: _label,
-                        autofocus: widget.item == null,
-                        textCapitalization: TextCapitalization.sentences,
-                        textInputAction: TextInputAction.next,
-                        decoration: const InputDecoration(
-                          labelText: 'What was it for?',
-                          hintText: 'e.g. groceries, rent, petrol',
-                        ),
-                        validator: (value) {
-                          if ((value ?? '').trim().isEmpty) {
-                            return 'Add a description.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 14),
-                      TextFormField(
-                        controller: _amount,
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        inputFormatters: const [IndianAmountInputFormatter()],
-                        decoration: const InputDecoration(labelText: 'Amount'),
-                        validator: (value) {
-                          final amount = parseAmount(value ?? '');
-                          if (amount == null || amount <= 0) {
-                            return 'Enter an amount above zero.';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 20),
-                      FilledButton(
-                        onPressed: _saving ? null : _save,
-                        child: _saving
-                            ? const SizedBox(
-                                height: 18,
-                                width: 18,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Text('Save row'),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 class _LoadError extends StatelessWidget {
   const _LoadError({required this.onRetry});

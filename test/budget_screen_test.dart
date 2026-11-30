@@ -105,24 +105,20 @@ void main() {
     expect(find.text('₹2,000'), findsWidgets);
   });
 
-  testWidgets('Add opens the row sheet with description and amount', (
-    tester,
-  ) async {
+  testWidgets('Add opens the full-screen row editor', (tester) async {
     await tester.pumpWidget(harness(BudgetData(month: month(85000))));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(TextButton, 'Add').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Add budget row'), findsOneWidget);
+    expect(find.text('Add row'), findsOneWidget);
     expect(find.text('What was it for?'), findsOneWidget);
     expect(find.text('Amount'), findsOneWidget);
     expect(find.text('Save row'), findsOneWidget);
   });
 
-  testWidgets('row sheet keeps the text field above an open keyboard', (
-    tester,
-  ) async {
+  testWidgets('row editor keeps fields above an open keyboard', (tester) async {
     tester.view.physicalSize = const Size(1170, 1992); // 390 x 664 logical
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
