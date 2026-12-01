@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/categories.dart';
 import '../../core/formatters.dart';
+import '../common/masked_inr.dart';
 import '../../domain/net_worth_summary.dart';
 import '../../domain/snapshot.dart';
 import '../../state/providers.dart';
@@ -36,9 +37,13 @@ class HoldingsScreen extends ConsumerWidget {
     final summary = ref.watch(netWorthSummaryProvider);
     final allocation = ref.watch(allocationProvider);
     final snapshots = ref.watch(snapshotsProvider).value ?? const <Snapshot>[];
+    final hidden = ref.watch(amountsHiddenProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Holdings')),
+      appBar: AppBar(
+        title: const Text('Holdings'),
+        actions: const [PrivacyButton(), SizedBox(width: 4)],
+      ),
       floatingActionButton: MediaQuery.sizeOf(context).width < 340
           ? FloatingActionButton(
               onPressed: () => _openForm(context),
@@ -62,7 +67,11 @@ class HoldingsScreen extends ConsumerWidget {
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 100),
               children: [
-                _NetWorthHero(summary: summary, isEmpty: entries.isEmpty),
+                _NetWorthHero(
+                  summary: summary,
+                  isEmpty: entries.isEmpty,
+                  hidden: hidden,
+                ),
                 const SizedBox(height: 20),
                 Row(
                   children: [
@@ -70,6 +79,7 @@ class HoldingsScreen extends ConsumerWidget {
                       child: _SummaryTile(
                         label: 'Assets',
                         value: summary.totalAssets,
+                        hidden: hidden,
                         count: assets,
                         icon: Icons.trending_up_rounded,
                         color: Theme.of(context).colorScheme.primary,
@@ -81,6 +91,7 @@ class HoldingsScreen extends ConsumerWidget {
                       child: _SummaryTile(
                         label: 'Liabilities',
                         value: summary.totalLiabilities,
+                        hidden: hidden,
                         count: liabilities,
                         icon: Icons.trending_down_rounded,
                         color: Theme.of(context).colorScheme.error,
@@ -114,7 +125,10 @@ class HoldingsScreen extends ConsumerWidget {
                         )
                       : SizedBox(
                           height: 200,
-                          child: _NetWorthTrendChart(snapshots: snapshots),
+                          child: _NetWorthTrendChart(
+                            snapshots: snapshots,
+                            hidden: hidden,
+                          ),
                         ),
                 ),
                 const SizedBox(height: 16),
@@ -132,6 +146,7 @@ class HoldingsScreen extends ConsumerWidget {
                       : _AllocationChart(
                           allocation: allocation,
                           totalAssets: summary.totalAssets,
+                          hidden: hidden,
                         ),
                 ),
               ],
@@ -144,10 +159,15 @@ class HoldingsScreen extends ConsumerWidget {
 }
 
 class _NetWorthHero extends StatelessWidget {
-  const _NetWorthHero({required this.summary, required this.isEmpty});
+  const _NetWorthHero({
+    required this.summary,
+    required this.isEmpty,
+    required this.hidden,
+  });
 
   final NetWorthSummary summary;
   final bool isEmpty;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -165,7 +185,7 @@ class _NetWorthHero extends StatelessWidget {
             fit: BoxFit.scaleDown,
             alignment: Alignment.centerLeft,
             child: Text(
-              formatInr(summary.netWorth),
+              displayInr(summary.netWorth, hidden: hidden),
               style: theme.textTheme.displaySmall,
             ),
           ),
@@ -190,6 +210,7 @@ class _SummaryTile extends StatelessWidget {
     required this.icon,
     required this.color,
     required this.onTap,
+    required this.hidden,
   });
 
   final String label;
@@ -198,6 +219,7 @@ class _SummaryTile extends StatelessWidget {
   final IconData icon;
   final Color color;
   final VoidCallback onTap;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -229,7 +251,7 @@ class _SummaryTile extends StatelessWidget {
                 fit: BoxFit.scaleDown,
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  formatInrCompact(value),
+                  displayInrCompact(value, hidden: hidden),
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.w700,
                   ),
@@ -315,9 +337,10 @@ class _ChartEmptyState extends StatelessWidget {
 }
 
 class _NetWorthTrendChart extends StatelessWidget {
-  const _NetWorthTrendChart({required this.snapshots});
+  const _NetWorthTrendChart({required this.snapshots, required this.hidden});
 
   final List<Snapshot> snapshots;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -387,7 +410,7 @@ class _NetWorthTrendChart extends StatelessWidget {
               minIncluded: true,
               maxIncluded: false,
               getTitlesWidget: (value, meta) => Text(
-                formatInrCompact(value),
+                displayInrCompact(value, hidden: hidden),
                 style: theme.textTheme.labelSmall?.copyWith(
                   color: scheme.onSurfaceVariant,
                 ),
@@ -432,7 +455,7 @@ class _NetWorthTrendChart extends StatelessWidget {
                 for (final spot in touchedSpots)
                   LineTooltipItem(
                     '${formatShortDate(points[spot.x.round()].date)}\n'
-                    '${formatInr(spot.y)}',
+                    '${displayInr(spot.y, hidden: hidden)}',
                     TextStyle(
                       color: scheme.onInverseSurface,
                       fontSize: 12,
@@ -464,10 +487,15 @@ class _NetWorthTrendChart extends StatelessWidget {
 }
 
 class _AllocationChart extends StatelessWidget {
-  const _AllocationChart({required this.allocation, required this.totalAssets});
+  const _AllocationChart({
+    required this.allocation,
+    required this.totalAssets,
+    required this.hidden,
+  });
 
   final List<AllocationSlice> allocation;
   final double totalAssets;
+  final bool hidden;
 
   @override
   Widget build(BuildContext context) {
@@ -502,7 +530,7 @@ class _AllocationChart extends StatelessWidget {
                   Text('Assets', style: theme.textTheme.labelSmall),
                   const SizedBox(height: 2),
                   Text(
-                    formatInrCompact(totalAssets),
+                    displayInrCompact(totalAssets, hidden: hidden),
                     style: theme.textTheme.titleSmall?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
@@ -534,8 +562,10 @@ class _AllocationChart extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${formatPercent(slice.share)}  ·  '
-                  '${formatInrCompact(slice.amount)}',
+                  hidden
+                      ? hiddenAmountText
+                      : '${formatPercent(slice.share)}  ·  '
+                            '${formatInrCompact(slice.amount)}',
                   style: theme.textTheme.labelSmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w500,

@@ -7,6 +7,7 @@ import '../../core/formatters.dart';
 import '../../core/theme.dart';
 import '../../domain/owed.dart';
 import '../../state/providers.dart';
+import '../common/masked_inr.dart';
 import 'owed_form_screen.dart';
 
 enum _OwedSort {
@@ -220,6 +221,7 @@ class _OwedScreenState extends ConsumerState<OwedScreen> {
               icon: const Icon(Icons.close_rounded),
             )
           else ...[
+            const PrivacyButton(),
             IconButton(
               onPressed: _toggleSearch,
               tooltip: 'Search',
@@ -386,22 +388,23 @@ class _OwedScreenState extends ConsumerState<OwedScreen> {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
+class _SummaryCard extends ConsumerWidget {
   const _SummaryCard({required this.totals});
 
   final OwedTotals totals;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final hidden = ref.watch(amountsHiddenProvider);
     final gain = AppTheme.gainColor(theme.brightness);
     final loss = AppTheme.lossColor(theme.brightness);
     final net = totals.net;
     final netLabel = net == 0
         ? 'Settled up'
         : net > 0
-        ? '${formatInr(net)} in your favour'
-        : '${formatInr(net.abs())} against you';
+        ? '${displayInr(net, hidden: hidden)} in your favour'
+        : '${displayInr(net.abs(), hidden: hidden)} against you';
 
     return Card(
       child: Padding(
@@ -478,8 +481,8 @@ class _TotalColumn extends StatelessWidget {
         FittedBox(
           fit: BoxFit.scaleDown,
           alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
-          child: Text(
-            formatInr(value),
+          child: MaskedInr(
+            value,
             style: theme.textTheme.titleLarge?.copyWith(
               color: value == 0 ? theme.colorScheme.onSurface : color,
               fontWeight: FontWeight.w700,
@@ -534,8 +537,8 @@ class _PartyGroup extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Text(
-                  formatInr(group.total),
+                MaskedInr(
+                  group.total,
                   style: theme.textTheme.titleSmall?.copyWith(color: color),
                 ),
               ],
@@ -636,7 +639,7 @@ class _OwedTile extends StatelessWidget {
                       children: [
                         ?due,
                         if (item.paidAmount > 0)
-                          Text(
+                          MaskedLabel(
                             'Paid ${formatInr(item.paidAmount)}',
                             style: theme.textTheme.bodySmall,
                           ),
@@ -653,15 +656,15 @@ class _OwedTile extends StatelessWidget {
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  Text(
-                    formatInr(item.balance),
+                  MaskedInr(
+                    item.balance,
                     style: theme.textTheme.titleSmall?.copyWith(
                       color: color,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   if (item.paidAmount > 0)
-                    Text(
+                    MaskedLabel(
                       'of ${formatInr(item.amount)}',
                       style: theme.textTheme.bodySmall,
                     ),

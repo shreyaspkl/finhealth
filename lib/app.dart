@@ -98,9 +98,21 @@ class _AppViewport extends StatelessWidget {
 class AppShell extends ConsumerWidget {
   const AppShell({super.key});
 
+  Color _tabColor(ColorScheme scheme, AppTab tab) {
+    return switch (tab) {
+      AppTab.home => scheme.primary,
+      AppTab.budget => const Color(0xFF2F6FED),
+      AppTab.owed => const Color(0xFFC08A2E),
+      AppTab.holdings => const Color(0xFF0E8F6E),
+      AppTab.settings => scheme.onSurfaceVariant,
+    };
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final tab = ref.watch(selectedTabProvider);
+    final theme = Theme.of(context);
+    final activeColor = _tabColor(theme.colorScheme, tab);
 
     return Scaffold(
       body: IndexedStack(
@@ -113,39 +125,70 @@ class AppShell extends ConsumerWidget {
           SettingsScreen(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: tab.index,
-        onDestinationSelected: (value) {
-          ref.read(selectedTabProvider.notifier).select(AppTab.values[value]);
-        },
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
+      bottomNavigationBar: Theme(
+        data: theme.copyWith(
+          navigationBarTheme: theme.navigationBarTheme.copyWith(
+            indicatorColor: activeColor.withValues(alpha: 0.16),
           ),
-          NavigationDestination(
-            icon: Icon(Icons.calendar_month_outlined),
-            selectedIcon: Icon(Icons.calendar_month_rounded),
-            label: 'Budget',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.handshake_outlined),
-            selectedIcon: Icon(Icons.handshake_rounded),
-            label: 'Owed',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-            label: 'Holdings',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.settings_outlined),
-            selectedIcon: Icon(Icons.settings_rounded),
-            label: 'Settings',
-          ),
-        ],
+        ),
+        child: NavigationBar(
+          selectedIndex: tab.index,
+          onDestinationSelected: (value) {
+            ref.read(selectedTabProvider.notifier).select(AppTab.values[value]);
+          },
+          destinations: [
+            _destination(
+              color: _tabColor(theme.colorScheme, AppTab.home),
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home_rounded,
+              label: 'Home',
+              selected: tab == AppTab.home,
+            ),
+            _destination(
+              color: _tabColor(theme.colorScheme, AppTab.budget),
+              icon: Icons.calendar_month_outlined,
+              selectedIcon: Icons.calendar_month_rounded,
+              label: 'Budget',
+              selected: tab == AppTab.budget,
+            ),
+            _destination(
+              color: _tabColor(theme.colorScheme, AppTab.owed),
+              icon: Icons.handshake_outlined,
+              selectedIcon: Icons.handshake_rounded,
+              label: 'Owed',
+              selected: tab == AppTab.owed,
+            ),
+            _destination(
+              color: _tabColor(theme.colorScheme, AppTab.holdings),
+              icon: Icons.account_balance_wallet_outlined,
+              selectedIcon: Icons.account_balance_wallet_rounded,
+              label: 'Holdings',
+              selected: tab == AppTab.holdings,
+            ),
+            _destination(
+              color: _tabColor(theme.colorScheme, AppTab.settings),
+              icon: Icons.settings_outlined,
+              selectedIcon: Icons.settings_rounded,
+              label: 'Settings',
+              selected: tab == AppTab.settings,
+            ),
+          ],
+        ),
       ),
+    );
+  }
+
+  NavigationDestination _destination({
+    required Color color,
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+    required bool selected,
+  }) {
+    return NavigationDestination(
+      icon: Icon(icon, color: color.withValues(alpha: 0.6)),
+      selectedIcon: Icon(selectedIcon, color: color),
+      label: label,
     );
   }
 }

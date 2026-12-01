@@ -56,6 +56,18 @@ String formatInrCompact(num value) {
   return formatInr(value);
 }
 
+/// Shown instead of any amount when the user hides amounts.
+const String hiddenAmountText = '\u20B9\u2022\u2022\u2022\u2022';
+
+String displayInr(num value, {required bool hidden}) =>
+    hidden ? hiddenAmountText : formatInr(value);
+
+String displayInrCompact(num value, {required bool hidden}) =>
+    hidden ? hiddenAmountText : formatInrCompact(value);
+
+String displaySignedInr(num value, {required bool hidden}) =>
+    hidden ? hiddenAmountText : formatSignedInr(value);
+
 String _trimFixed(double value) {
   final fixed = value.toStringAsFixed(1);
   return fixed.endsWith('.0') ? fixed.substring(0, fixed.length - 2) : fixed;

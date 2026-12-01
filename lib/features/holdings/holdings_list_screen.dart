@@ -12,6 +12,7 @@ import '../../domain/returns.dart';
 import '../../domain/staleness.dart';
 import '../../domain/tags.dart';
 import '../../state/providers.dart';
+import '../common/masked_inr.dart';
 import '../entry_form/entry_form_screen.dart';
 import '../settings/metal_rates_sheet.dart';
 
@@ -283,6 +284,7 @@ class _HoldingsListScreenState extends ConsumerState<HoldingsListScreen> {
                     : 'Liabilities',
               ),
         actions: [
+          const PrivacyButton(),
           if (_searching)
             IconButton(
               onPressed: _toggleSearch,
@@ -739,8 +741,8 @@ class _GroupCard extends StatelessWidget {
                     ),
                   ),
                 ),
-                Text(
-                  formatInr(subtotal),
+                MaskedInr(
+                  subtotal,
                   style: theme.textTheme.titleSmall?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),
@@ -864,8 +866,8 @@ class _EntryRow extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(
-                              formatInr(value),
+                            MaskedInr(
+                              value,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1049,7 +1051,7 @@ class _GainChip extends StatelessWidget {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 2),
-          Text(
+          MaskedLabel(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
               color: color,

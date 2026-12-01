@@ -48,7 +48,7 @@ void main() {
     );
   }
 
-  testWidgets('empty month asks for a salary and shows both sections', (
+  testWidgets('empty month shows income and an empty spend state', (
     tester,
   ) async {
     await tester.pumpWidget(harness(const BudgetData()));
@@ -56,13 +56,11 @@ void main() {
 
     expect(find.text('Budget'), findsOneWidget);
     expect(find.text('Monthly income'), findsOneWidget);
-    expect(find.text('Set your income'), findsOneWidget);
+    expect(find.text('₹0'), findsWidgets);
     expect(find.text('Spent'), findsWidgets);
     expect(find.text('Planned'), findsWidgets);
-    expect(
-      find.text('Nothing spent yet. Add what you spent this month.'),
-      findsOneWidget,
-    );
+    expect(find.text('No spends yet'), findsOneWidget);
+    expect(find.text('Add spend'), findsWidgets);
   });
 
   testWidgets('shows rows, totals and the remaining amount', (tester) async {
@@ -83,11 +81,16 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Groceries'), findsOneWidget);
-    expect(find.text('House rent'), findsOneWidget);
     expect(find.text('₹6,200'), findsWidgets);
-    expect(find.text('₹18,000'), findsWidgets);
     expect(find.text('₹60,800'), findsOneWidget);
-    expect(find.text('Left'), findsOneWidget);
+    expect(find.text('Left this month'), findsOneWidget);
+
+    // Planned rows live behind the kind switch.
+    expect(find.text('House rent'), findsNothing);
+    await tester.tap(find.text('Planned').last);
+    await tester.pumpAndSettle();
+    expect(find.text('House rent'), findsOneWidget);
+    expect(find.text('₹18,000'), findsWidgets);
   });
 
   testWidgets('over-committed month is labelled as over budget', (
@@ -109,7 +112,7 @@ void main() {
     await tester.pumpWidget(harness(BudgetData(month: month(85000))));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.widgetWithText(TextButton, 'Add').first);
+    await tester.tap(find.text('Add spend'));
     await tester.pumpAndSettle();
 
     expect(find.text('Add row'), findsOneWidget);
@@ -125,7 +128,7 @@ void main() {
 
     await tester.pumpWidget(harness(BudgetData(month: month(85000))));
     await tester.pumpAndSettle();
-    await tester.tap(find.widgetWithText(TextButton, 'Add').first);
+    await tester.tap(find.text('Add spend'));
     await tester.pumpAndSettle();
 
     // Simulate the on-screen keyboard covering the bottom 300 logical pixels.

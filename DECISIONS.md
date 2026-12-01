@@ -359,3 +359,32 @@ Running log of choices and trade-offs for the FinHealth MVP.
   `home-dark.png`, `android-1.5.0-tour.png`, `android-1.5.0-home.png`,
   `android-1.5.0-holdings.png`.
 
+
+## Budget clarity, coloured tabs and amount privacy (1.6.0)
+
+- **Budget redesign:** the month selector uses filled-tonal arrows; the summary
+  card holds income (tap anywhere to edit), a large **Left / Over by** figure and
+  a progress bar. The duplicated Spent/Planned stats were removed; instead a
+  colour-coded **Spent / Planned switch** (teal vs amber, with counts and totals)
+  shows one list at a time. Rows have 42 px tinted icon tiles, larger amounts,
+  and the add action is a labelled FAB that disappears on an empty list so it
+  cannot cover the empty-state button. All helper/disclaimer text under the list
+  was removed (the tour covers the explanation).
+- **Colour in the tabs:** each destination has its own accent (Home teal, Budget
+  blue, Owed amber, Holdings green, Settings grey); the nav indicator tint
+  follows the selected tab, and Home tiles use tinted icon bubbles.
+- **Amount privacy (eye):** `amounts_hidden` already existed in `AppSettings`
+  but had no UI. A shared `PrivacyButton` sits in Home, Budget, Owed, Holdings
+  and the holdings list app bars and flips that setting. `MaskedInr`/`MaskedLabel`
+  widgets read a single `amountsHiddenProvider`, so Home tiles, Holdings hero +
+  chart axes/tooltips/allocation, the holdings list totals/gains, Budget summary
+  and rows, and Owed totals/rows all render `₹••••`. The choice persists in
+  SQLite settings, travels through backups, and is verified after reload.
+- **Tests:** 106 total (privacy test on Home asserts values disappear and the
+  caption changes). Playwright: `budget_check.js` now seeds a month through a
+  real backup import (UI add buttons are not exposed to semantics reliably),
+  `privacy_check.js` covers toggle → Holdings masked → reload → toggle back.
+- **Verified:** WebKit and Android emulator; screenshots `budget-data.png`,
+  `budget-planned.png`, `privacy-hidden.png`, `holdings-hidden.png`,
+  `android-1.6.0-*.png`.
+

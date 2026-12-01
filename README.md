@@ -31,11 +31,14 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
   with a party, description, optional due date, partial payments, open/settled
   filters, per-person totals, search and four sort modes. Deliberately excluded
   from net worth, allocation and snapshots.
-- **Budget** — a month-by-month planner: monthly income at the top, then plain
-  rows of description + amount split into **Spent** and **Planned**. Shows
-  spent, planned and **Left = monthly income − spent − planned**, with month
-  arrows, simple entry, undo on delete and over-budget highlighting. Stored per
-  month and kept out of holdings and net worth.
+- **Budget** — a month-by-month planner: monthly income, **Left = income −
+  spent − planned**, a progress bar, then a colour-coded Spent/Planned switch
+  with one list at a time. Plain description + amount rows, large tappable
+  icons, a prominent add action, month arrows, undo on delete and over-budget
+  highlighting. Stored per month and kept out of holdings and net worth.
+- **Privacy toggle** — the eye in every main app bar masks amounts as `₹••••`
+  across Home, Holdings, the holdings lists, Budget and Owed. The preference is
+  stored in settings and survives reloads.
 - **First-run tour** — a five-step walkthrough of the app's purpose and every
   tab, with Skip; replay it from Settings → App tour. It is remembered per
   device (SQLite settings) and deliberately excluded from backups.
@@ -205,7 +208,7 @@ The test suite covers INR formatting (including live input grouping), the net
 worth and allocation maths, FD/RD/loan/returns/health-score calculations, the
 v1→v2→v3→v4 migrations, the owed ledger, the monthly budget planner, the backup
 round trip (including v2 files without the newer tables), and SQLite repository
-CRUD / persistence. There are currently **105 tests**. Repository tests use
+CRUD / persistence. There are currently **106 tests**. Repository tests use
 `sqflite_common_ffi` with an in-memory database, so they run on the desktop VM.
 
 ## Demo data
@@ -359,6 +362,9 @@ Overview and tour captures (`screenshots/web/`, iPhone 14 profile):
 | `home-dark.png` | Home overview, dark mode |
 | `holdings-overview.png` | Holdings dashboard with tappable Assets/Liabilities |
 | `holdings-assets.png` | Assets list opened from the dashboard |
+| `budget-planned.png` | Budget planned list |
+| `privacy-hidden.png` | Home with amounts hidden by the eye toggle |
+| `holdings-hidden.png` | Holdings dashboard with amounts hidden |
 
 ## Known limitations
 

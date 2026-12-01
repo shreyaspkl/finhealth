@@ -4,18 +4,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/formatters.dart';
 import '../../domain/budget.dart';
 import '../../state/providers.dart';
+import '../common/masked_inr.dart';
 import 'budget_item_screen.dart';
 
 enum _BudgetMenu { thisMonth, nextMonth, deleteMonth }
 
-class BudgetScreen extends ConsumerWidget {
+class BudgetScreen extends ConsumerStatefulWidget {
   const BudgetScreen({super.key});
 
-  Future<void> _editSalary(
-    BuildContext context,
-    WidgetRef ref,
-    BudgetData data,
-  ) async {
+  @override
+  ConsumerState<BudgetScreen> createState() => _BudgetScreenState();
+}
+
+class _BudgetScreenState extends ConsumerState<BudgetScreen> {
+  BudgetKind _kind = BudgetKind.spent;
+
+  Future<void> _editIncome(BudgetData data) async {
     final controller = TextEditingController(
       text: data.salary == 0 ? '' : formatAmountInput(data.salary),
     );
@@ -68,37 +72,28 @@ class BudgetScreen extends ConsumerWidget {
     controller.dispose();
   }
 
-  Future<void> _openItemSheet(
-    BuildContext context,
-    WidgetRef ref, {
-    required String monthKey,
-    required BudgetKind initialKind,
-    BudgetItem? item,
-  }) {
-    return Navigator.of(context).push(
+  void _openItem({BudgetItem? item}) {
+    final month = ref.read(selectedBudgetMonthProvider);
+    Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => BudgetItemScreen(
-          monthKey: monthKey,
-          initialKind: initialKind,
+          monthKey: budgetMonthKey(month),
+          initialKind: item?.kind ?? _kind,
           item: item,
         ),
       ),
     );
   }
 
-  Future<void> _deleteMonth(
-    BuildContext context,
-    WidgetRef ref,
-    DateTime month,
-  ) async {
+  Future<void> _deleteMonth(DateTime month) async {
     final scheme = Theme.of(context).colorScheme;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text('Delete ${budgetMonthLabel(month)}?'),
         content: const Text(
-          'This removes the salary and every row for this month. Other '
-          'months are not touched.',
+          'This removes the income and every row for this month. Other months '
+          'are not touched.',
         ),
         actions: [
           TextButton(
@@ -121,154 +116,7 @@ class BudgetScreen extends ConsumerWidget {
     await ref.read(budgetProvider.notifier).deleteMonth();
   }
 
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
-    final month = ref.watch(selectedBudgetMonthProvider);
-    final dataAsync = ref.watch(budgetProvider);
-    final monthKey = budgetMonthKey(month);
-    final now = DateTime.now();
-    final currentMonth = DateTime(now.year, now.month);
-    final isFuture =
-        month.year > currentMonth.year ||
-        (month.year == currentMonth.year && month.month > currentMonth.month);
-    final defaultKind = isFuture ? BudgetKind.planned : BudgetKind.spent;
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Budget'),
-        actions: [
-          PopupMenuButton<_BudgetMenu>(
-            tooltip: 'Budget actions',
-            onSelected: (action) {
-              switch (action) {
-                case _BudgetMenu.thisMonth:
-                  ref.read(budgetProvider.notifier).showMonth(currentMonth);
-                case _BudgetMenu.nextMonth:
-                  ref
-                      .read(budgetProvider.notifier)
-                      .showMonth(
-                        DateTime(currentMonth.year, currentMonth.month + 1),
-                      );
-                case _BudgetMenu.deleteMonth:
-                  _deleteMonth(context, ref, month);
-              }
-            },
-            itemBuilder: (context) => const [
-              PopupMenuItem(
-                value: _BudgetMenu.thisMonth,
-                child: Text('Go to this month'),
-              ),
-              PopupMenuItem(
-                value: _BudgetMenu.nextMonth,
-                child: Text('Go to next month'),
-              ),
-              PopupMenuItem(
-                value: _BudgetMenu.deleteMonth,
-                child: Text('Delete this month'),
-              ),
-            ],
-          ),
-          const SizedBox(width: 4),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: dataAsync.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (_, _) =>
-              _LoadError(onRetry: () => ref.invalidate(budgetProvider)),
-          data: (data) => ListView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 120),
-            children: [
-              Row(
-                children: [
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(budgetProvider.notifier).shiftMonth(-1),
-                    tooltip: 'Previous month',
-                    icon: const Icon(Icons.chevron_left_rounded),
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text(
-                        budgetMonthLabel(month),
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                  ),
-                  IconButton(
-                    onPressed: () =>
-                        ref.read(budgetProvider.notifier).shiftMonth(1),
-                    tooltip: 'Next month',
-                    icon: const Icon(Icons.chevron_right_rounded),
-                  ),
-                ],
-              ),
-              _SummaryCard(
-                data: data,
-                onEditSalary: () => _editSalary(context, ref, data),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                kind: BudgetKind.spent,
-                total: data.spent,
-                items: data.ofKind(BudgetKind.spent),
-                emptyHint: 'Nothing spent yet. Add what you spent this month.',
-                onAdd: () => _openItemSheet(
-                  context,
-                  ref,
-                  monthKey: monthKey,
-                  initialKind: defaultKind,
-                ),
-                onEdit: (item) => _openItemSheet(
-                  context,
-                  ref,
-                  monthKey: monthKey,
-                  initialKind: item.kind,
-                  item: item,
-                ),
-                onDelete: (item) => _deleteItem(context, ref, item),
-              ),
-              const SizedBox(height: 18),
-              _Section(
-                kind: BudgetKind.planned,
-                total: data.planned,
-                items: data.ofKind(BudgetKind.planned),
-                emptyHint: 'Nothing planned yet. Add where the rest will go.',
-                onAdd: () => _openItemSheet(
-                  context,
-                  ref,
-                  monthKey: monthKey,
-                  initialKind: defaultKind,
-                ),
-                onEdit: (item) => _openItemSheet(
-                  context,
-                  ref,
-                  monthKey: monthKey,
-                  initialKind: item.kind,
-                  item: item,
-                ),
-                onDelete: (item) => _deleteItem(context, ref, item),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Budget rows stay here; they are not added to holdings or net '
-                'worth.',
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _deleteItem(
-    BuildContext context,
-    WidgetRef ref,
-    BudgetItem item,
-  ) async {
+  Future<void> _deleteItem(BudgetItem item) async {
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref.read(budgetProvider.notifier).deleteItem(item.id);
@@ -290,13 +138,145 @@ class BudgetScreen extends ConsumerWidget {
       );
     }
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final month = ref.watch(selectedBudgetMonthProvider);
+    final dataAsync = ref.watch(budgetProvider);
+    final now = DateTime.now();
+    final currentMonth = DateTime(now.year, now.month);
+    final hidden = ref.watch(amountsHiddenProvider);
+    final budgetData = dataAsync.value;
+    final showFab = budgetData != null && budgetData.ofKind(_kind).isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Budget'),
+        actions: [
+          const PrivacyButton(),
+          PopupMenuButton<_BudgetMenu>(
+            tooltip: 'Budget actions',
+            onSelected: (action) {
+              switch (action) {
+                case _BudgetMenu.thisMonth:
+                  ref.read(budgetProvider.notifier).showMonth(currentMonth);
+                case _BudgetMenu.nextMonth:
+                  ref
+                      .read(budgetProvider.notifier)
+                      .showMonth(
+                        DateTime(currentMonth.year, currentMonth.month + 1),
+                      );
+                case _BudgetMenu.deleteMonth:
+                  _deleteMonth(month);
+              }
+            },
+            itemBuilder: (context) => const [
+              PopupMenuItem(
+                value: _BudgetMenu.thisMonth,
+                child: Text('Go to this month'),
+              ),
+              PopupMenuItem(
+                value: _BudgetMenu.nextMonth,
+                child: Text('Go to next month'),
+              ),
+              PopupMenuItem(
+                value: _BudgetMenu.deleteMonth,
+                child: Text('Delete this month'),
+              ),
+            ],
+          ),
+          const SizedBox(width: 4),
+        ],
+      ),
+      floatingActionButton: showFab
+          ? Semantics(
+              label: _kind == BudgetKind.spent
+                  ? 'Add spend row'
+                  : 'Add plan row',
+              button: true,
+              child: FloatingActionButton.extended(
+                onPressed: () => _openItem(),
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  _kind == BudgetKind.spent ? 'Add spend' : 'Add plan',
+                ),
+              ),
+            )
+          : null,
+      body: SafeArea(
+        top: false,
+        child: dataAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (_, _) =>
+              _LoadError(onRetry: () => ref.invalidate(budgetProvider)),
+          data: (data) => ListView(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 110),
+            children: [
+              Row(
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: () =>
+                        ref.read(budgetProvider.notifier).shiftMonth(-1),
+                    tooltip: 'Previous month',
+                    icon: const Icon(Icons.chevron_left_rounded),
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text(
+                        budgetMonthLabel(month),
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                  ),
+                  IconButton.filledTonal(
+                    onPressed: () =>
+                        ref.read(budgetProvider.notifier).shiftMonth(1),
+                    tooltip: 'Next month',
+                    icon: const Icon(Icons.chevron_right_rounded),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              _SummaryCard(
+                data: data,
+                hidden: hidden,
+                onEditIncome: () => _editIncome(data),
+              ),
+              const SizedBox(height: 18),
+              _KindSwitch(
+                selected: _kind,
+                data: data,
+                hidden: hidden,
+                onChanged: (kind) => setState(() => _kind = kind),
+              ),
+              const SizedBox(height: 12),
+              _ItemList(
+                kind: _kind,
+                items: data.ofKind(_kind),
+                hidden: hidden,
+                onAdd: () => _openItem(),
+                onEdit: (item) => _openItem(item: item),
+                onDelete: _deleteItem,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.data, required this.onEditSalary});
+  const _SummaryCard({
+    required this.data,
+    required this.hidden,
+    required this.onEditIncome,
+  });
 
   final BudgetData data;
-  final VoidCallback onEditSalary;
+  final bool hidden;
+  final VoidCallback onEditIncome;
 
   @override
   Widget build(BuildContext context) {
@@ -306,87 +286,74 @@ class _SummaryCard extends StatelessWidget {
         ? (committed / data.salary).clamp(0.0, 1.0)
         : 0.0;
     final over = data.isOverCommitted;
-    final leftColor = over
-        ? theme.colorScheme.error
-        : theme.colorScheme.onSurface;
+    final accent = over ? theme.colorScheme.error : theme.colorScheme.primary;
 
     return Card(
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+        padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Monthly income',
-                    style: theme.textTheme.bodySmall,
+            InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: onEditIncome,
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Monthly income',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 2),
+                        MaskedInr(
+                          data.salary,
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  formatInr(data.salary),
-                  style: theme.textTheme.titleMedium,
-                ),
-                IconButton(
-                  onPressed: onEditSalary,
-                  tooltip: 'Edit salary',
-                  visualDensity: VisualDensity.compact,
-                  icon: const Icon(Icons.edit_outlined, size: 18),
-                ),
-              ],
+                  IconButton.filledTonal(
+                    onPressed: onEditIncome,
+                    tooltip: 'Edit monthly income',
+                    icon: const Icon(Icons.edit_outlined, size: 18),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Expanded(
-                  child: _Stat(
-                    label: 'Spent',
-                    value: data.spent,
-                    color: theme.colorScheme.onSurface,
+            const SizedBox(height: 16),
+            Text(
+              over ? 'Over by' : 'Left this month',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 2),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: MaskedInr(
+                  data.left.abs(),
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: accent,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
-                Expanded(
-                  child: _Stat(
-                    label: 'Planned',
-                    value: data.planned,
-                    color: theme.colorScheme.onSurface,
-                    alignEnd: true,
-                  ),
-                ),
-              ],
+              ),
             ),
             const SizedBox(height: 12),
             ClipRRect(
               borderRadius: BorderRadius.circular(99),
               child: LinearProgressIndicator(
                 value: ratio,
-                minHeight: 6,
+                minHeight: 8,
                 backgroundColor: theme.colorScheme.surfaceContainerHighest,
-                color: over
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.primary,
+                color: accent,
               ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Text(
-                  over ? 'Over by' : 'Left',
-                  style: theme.textTheme.bodySmall,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  formatInr(data.left.abs()),
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: leftColor,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const Spacer(),
-                if (data.salary == 0)
-                  Text('Set your income', style: theme.textTheme.bodySmall),
-              ],
             ),
           ],
         ),
@@ -395,38 +362,42 @@ class _SummaryCard extends StatelessWidget {
   }
 }
 
-class _Stat extends StatelessWidget {
-  const _Stat({
-    required this.label,
-    required this.value,
-    required this.color,
-    this.alignEnd = false,
+class _KindSwitch extends StatelessWidget {
+  const _KindSwitch({
+    required this.selected,
+    required this.data,
+    required this.hidden,
+    required this.onChanged,
   });
 
-  final String label;
-  final double value;
-  final Color color;
-  final bool alignEnd;
+  final BudgetKind selected;
+  final BudgetData data;
+  final bool hidden;
+  final ValueChanged<BudgetKind> onChanged;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Column(
-      crossAxisAlignment: alignEnd
-          ? CrossAxisAlignment.end
-          : CrossAxisAlignment.start,
+    return Row(
       children: [
-        Text(label, style: theme.textTheme.bodySmall),
-        const SizedBox(height: 2),
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: alignEnd ? Alignment.centerRight : Alignment.centerLeft,
-          child: Text(
-            formatInr(value),
-            style: theme.textTheme.titleLarge?.copyWith(
-              color: color,
-              fontWeight: FontWeight.w600,
-            ),
+        Expanded(
+          child: _KindCard(
+            kind: BudgetKind.spent,
+            total: data.spent,
+            count: data.ofKind(BudgetKind.spent).length,
+            selected: selected == BudgetKind.spent,
+            hidden: hidden,
+            onTap: () => onChanged(BudgetKind.spent),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _KindCard(
+            kind: BudgetKind.planned,
+            total: data.planned,
+            count: data.ofKind(BudgetKind.planned).length,
+            selected: selected == BudgetKind.planned,
+            hidden: hidden,
+            onTap: () => onChanged(BudgetKind.planned),
           ),
         ),
       ],
@@ -434,21 +405,110 @@ class _Stat extends StatelessWidget {
   }
 }
 
-class _Section extends StatelessWidget {
-  const _Section({
+class _KindCard extends StatelessWidget {
+  const _KindCard({
     required this.kind,
     required this.total,
+    required this.count,
+    required this.selected,
+    required this.hidden,
+    required this.onTap,
+  });
+
+  final BudgetKind kind;
+  final double total;
+  final int count;
+  final bool selected;
+  final bool hidden;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final spent = kind == BudgetKind.spent;
+    final color = spent
+        ? theme.colorScheme.primary
+        : theme.colorScheme.tertiary;
+    return Material(
+      color: selected
+          ? color.withValues(alpha: 0.14)
+          : theme.colorScheme.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? color
+                  : theme.colorScheme.outlineVariant.withValues(alpha: 0.6),
+              width: selected ? 1.4 : 1,
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    spent
+                        ? Icons.receipt_long_outlined
+                        : Icons.event_available_outlined,
+                    size: 20,
+                    color: color,
+                  ),
+                  const SizedBox(width: 6),
+                  Text(
+                    kind.label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: selected ? color : theme.colorScheme.onSurface,
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    '$count',
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  displayInrCompact(total, hidden: hidden),
+                  style: theme.textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    color: selected ? color : theme.colorScheme.onSurface,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ItemList extends StatelessWidget {
+  const _ItemList({
+    required this.kind,
     required this.items,
-    required this.emptyHint,
+    required this.hidden,
     required this.onAdd,
     required this.onEdit,
     required this.onDelete,
   });
 
   final BudgetKind kind;
-  final double total;
   final List<BudgetItem> items;
-  final String emptyHint;
+  final bool hidden;
   final VoidCallback onAdd;
   final void Function(BudgetItem item) onEdit;
   final void Function(BudgetItem item) onDelete;
@@ -456,127 +516,134 @@ class _Section extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final muted = kind == BudgetKind.planned;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Text(
-              kind.label,
-              style: theme.textTheme.titleSmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+    final spent = kind == BudgetKind.spent;
+    final color = spent
+        ? theme.colorScheme.primary
+        : theme.colorScheme.tertiary;
+
+    if (items.isEmpty) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 22, 20, 22),
+          child: Column(
+            children: [
+              Container(
+                height: 48,
+                width: 48,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  spent
+                      ? Icons.receipt_long_outlined
+                      : Icons.event_available_outlined,
+                  color: color,
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            Text(
-              formatInr(total),
-              style: theme.textTheme.bodySmall?.copyWith(
-                fontWeight: FontWeight.w600,
+              const SizedBox(height: 12),
+              Text(
+                spent ? 'No spends yet' : 'Nothing planned yet',
+                style: theme.textTheme.titleSmall,
               ),
-            ),
-            const Spacer(),
-            TextButton.icon(
-              onPressed: onAdd,
-              icon: const Icon(Icons.add_rounded, size: 18),
-              label: Text('Add'),
-              style: TextButton.styleFrom(
-                visualDensity: VisualDensity.compact,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
+              const SizedBox(height: 4),
+              Text(
+                spent
+                    ? 'Add what you have spent this month.'
+                    : 'Add what the rest of your income is for.',
+                style: theme.textTheme.bodySmall,
+                textAlign: TextAlign.center,
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 2),
-        if (items.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
-            child: Text(emptyHint, style: theme.textTheme.bodySmall),
-          )
-        else
-          Card(
-            child: Column(
-              children: [
-                for (var i = 0; i < items.length; i++) ...[
-                  if (i > 0) const Divider(height: 1),
-                  _BudgetRow(
-                    item: items[i],
-                    muted: muted,
-                    onEdit: () => onEdit(items[i]),
-                    onDelete: () => onDelete(items[i]),
-                  ),
-                ],
-              ],
-            ),
+              const SizedBox(height: 14),
+              Semantics(
+                label: spent ? 'Add spend row' : 'Add plan row',
+                button: true,
+                excludeSemantics: true,
+                child: FilledButton.tonalIcon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add_rounded),
+                  label: Text(spent ? 'Add spend' : 'Add plan'),
+                ),
+              ),
+            ],
           ),
-      ],
-    );
-  }
-}
+        ),
+      );
+    }
 
-class _BudgetRow extends StatelessWidget {
-  const _BudgetRow({
-    required this.item,
-    required this.muted,
-    required this.onEdit,
-    required this.onDelete,
-  });
-
-  final BudgetItem item;
-  final bool muted;
-  final VoidCallback onEdit;
-  final VoidCallback onDelete;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return InkWell(
-      onTap: onEdit,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 4, 4, 4),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                item.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: muted
-                      ? theme.colorScheme.onSurfaceVariant
-                      : theme.colorScheme.onSurface,
+    return Card(
+      child: Column(
+        children: [
+          for (var i = 0; i < items.length; i++) ...[
+            if (i > 0) const Divider(height: 1),
+            InkWell(
+              onTap: () => onEdit(items[i]),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(12, 6, 4, 6),
+                child: Row(
+                  children: [
+                    Container(
+                      height: 42,
+                      width: 42,
+                      decoration: BoxDecoration(
+                        color: color.withValues(alpha: 0.12),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        spent
+                            ? Icons.receipt_long_outlined
+                            : Icons.event_available_outlined,
+                        size: 20,
+                        color: color,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        items[i].label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Text(
+                      displayInr(items[i].amount, hidden: hidden),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    PopupMenuButton<_RowAction>(
+                      tooltip: 'Row actions',
+                      icon: Icon(
+                        Icons.more_vert_rounded,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      onSelected: (action) {
+                        switch (action) {
+                          case _RowAction.edit:
+                            onEdit(items[i]);
+                          case _RowAction.delete:
+                            onDelete(items[i]);
+                        }
+                      },
+                      itemBuilder: (context) => const [
+                        PopupMenuItem(
+                          value: _RowAction.edit,
+                          child: Text('Edit'),
+                        ),
+                        PopupMenuItem(
+                          value: _RowAction.delete,
+                          child: Text('Delete'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(width: 12),
-            Text(
-              formatInr(item.amount),
-              style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            PopupMenuButton<_RowAction>(
-              tooltip: 'Row actions',
-              icon: Icon(
-                Icons.more_vert_rounded,
-                size: 20,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              onSelected: (action) {
-                switch (action) {
-                  case _RowAction.edit:
-                    onEdit();
-                  case _RowAction.delete:
-                    onDelete();
-                }
-              },
-              itemBuilder: (context) => const [
-                PopupMenuItem(value: _RowAction.edit, child: Text('Edit')),
-                PopupMenuItem(value: _RowAction.delete, child: Text('Delete')),
-              ],
-            ),
           ],
-        ),
+        ],
       ),
     );
   }

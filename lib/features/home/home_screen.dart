@@ -8,6 +8,7 @@ import '../../domain/net_worth_summary.dart';
 import '../../state/navigation.dart';
 import '../../state/providers.dart';
 import '../budget/budget_item_screen.dart';
+import '../common/masked_inr.dart';
 import '../entry_form/entry_form_screen.dart';
 import '../owed/owed_form_screen.dart';
 import '../settings/backup_actions.dart';
@@ -51,12 +52,15 @@ class HomeScreen extends ConsumerWidget {
     final owed = ref.watch(owedTotalsProvider);
     final budget = ref.watch(currentMonthBudgetProvider).value;
     final lastBackup = ref.watch(appSettingsProvider).value?.lastBackupAt;
+    final hidden = ref.watch(amountsHiddenProvider);
     final entries = entriesAsync.value ?? const [];
 
-    final budgetValue = _budgetValue(budget);
+    final budgetValue = _budgetValue(budget, hidden);
     final budgetCaption = _budgetCaption(budget);
     final owedValue = owed.net == 0
         ? 'Settled'
+        : hidden
+        ? hiddenAmountText
         : formatInrCompact(owed.net.abs());
     final owedCaption = owed.net == 0
         ? (owed.settled == 0 ? 'Nothing owed' : 'All settled')
@@ -66,7 +70,10 @@ class HomeScreen extends ConsumerWidget {
     final spent = budget?.spent ?? 0;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('FinHealth')),
+      appBar: AppBar(
+        title: const Text('FinHealth'),
+        actions: const [PrivacyButton(), SizedBox(width: 4)],
+      ),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -81,6 +88,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 16),
             _NetWorthTile(
               summary: summary,
+              hidden: hidden,
               onTap: () => _go(ref, AppTab.holdings),
             ),
             const SizedBox(height: 12),
@@ -119,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
                 Expanded(
                   child: _OverviewTile(
                     label: 'Spent',
-                    value: formatInrCompact(spent),
+                    value: hidden ? hiddenAmountText : formatInrCompact(spent),
                     caption: 'this month',
                     icon: Icons.receipt_long_outlined,
                     color: theme.colorScheme.onSurface,
@@ -182,12 +190,14 @@ class HomeScreen extends ConsumerWidget {
     );
   }
 
-  static String _budgetValue(BudgetData? data) {
+  static String _budgetValue(BudgetData? data, bool hidden) {
     if (data == null || (data.month == null && data.items.isEmpty)) {
       return 'Not set';
     }
-    if (data.salary <= 0) return formatInrCompact(data.spent);
-    return formatInrCompact(data.left.abs());
+    if (data.salary <= 0) {
+      return hidden ? hiddenAmountText : formatInrCompact(data.spent);
+    }
+    return hidden ? hiddenAmountText : formatInrCompact(data.left.abs());
   }
 
   static String _budgetCaption(BudgetData? data) {
@@ -201,9 +211,14 @@ class HomeScreen extends ConsumerWidget {
 }
 
 class _NetWorthTile extends StatelessWidget {
-  const _NetWorthTile({required this.summary, required this.onTap});
+  const _NetWorthTile({
+    required this.summary,
+    required this.hidden,
+    required this.onTap,
+  });
 
   final NetWorthSummary summary;
+  final bool hidden;
   final VoidCallback onTap;
 
   @override
@@ -220,12 +235,20 @@ class _NetWorthTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(
-                    Icons.show_chart_rounded,
-                    size: 16,
-                    color: theme.colorScheme.primary,
+                  Container(
+                    height: 28,
+                    width: 28,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Icon(
+                      Icons.show_chart_rounded,
+                      size: 17,
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
-                  const SizedBox(width: 6),
+                  const SizedBox(width: 8),
                   Text('Net worth', style: theme.textTheme.bodySmall),
                   const Spacer(),
                   Icon(
@@ -235,22 +258,24 @@ class _NetWorthTile extends StatelessWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               SizedBox(
                 width: double.infinity,
                 child: FittedBox(
                   fit: BoxFit.scaleDown,
                   alignment: Alignment.centerLeft,
                   child: Text(
-                    formatInr(summary.netWorth),
+                    displayInr(summary.netWorth, hidden: hidden),
                     style: theme.textTheme.displaySmall,
                   ),
                 ),
               ),
               const SizedBox(height: 6),
               Text(
-                'Assets ${formatInrCompact(summary.totalAssets)}  ·  '
-                'Liabilities ${formatInrCompact(summary.totalLiabilities)}',
+                hidden
+                    ? 'Assets and liabilities hidden'
+                    : 'Assets ${formatInrCompact(summary.totalAssets)}  ·  '
+                          'Liabilities ${formatInrCompact(summary.totalLiabilities)}',
                 style: theme.textTheme.bodySmall,
               ),
             ],
@@ -292,8 +317,16 @@ class _OverviewTile extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Icon(icon, size: 16, color: color),
-                  const SizedBox(width: 6),
+                  Container(
+                    height: 26,
+                    width: 26,
+                    decoration: BoxDecoration(
+                      color: color.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(icon, size: 16, color: color),
+                  ),
+                  const SizedBox(width: 7),
                   Expanded(
                     child: Text(
                       label,

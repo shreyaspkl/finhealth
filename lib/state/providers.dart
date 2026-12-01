@@ -389,6 +389,11 @@ final appSettingsProvider =
       AppSettingsNotifier.new,
     );
 
+/// Privacy toggle shared by every amount in the UI.
+final amountsHiddenProvider = Provider<bool>((ref) {
+  return ref.watch(appSettingsProvider).value?.amountsHidden ?? false;
+});
+
 class AppSettingsNotifier extends AsyncNotifier<AppSettings> {
   @override
   Future<AppSettings> build() async {

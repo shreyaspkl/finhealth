@@ -36,8 +36,12 @@ class _FakeOwed extends OwedNotifier {
 }
 
 class _FakeSettings extends AppSettingsNotifier {
+  _FakeSettings({this.hidden = false});
+
+  final bool hidden;
+
   @override
-  Future<AppSettings> build() async => const AppSettings();
+  Future<AppSettings> build() async => AppSettings(amountsHidden: hidden);
 }
 
 void main() {
@@ -54,12 +58,16 @@ void main() {
     );
   }
 
-  Widget harness({List<Owed> owed = const [], BudgetData? budget}) {
+  Widget harness({
+    List<Owed> owed = const [],
+    BudgetData? budget,
+    bool hidden = false,
+  }) {
     return ProviderScope(
       overrides: [
         entriesProvider.overrideWith(() => _FakeEntries([entry(240000)])),
         ratesProvider.overrideWith(_FakeRates.new),
-        appSettingsProvider.overrideWith(_FakeSettings.new),
+        appSettingsProvider.overrideWith(() => _FakeSettings(hidden: hidden)),
         owedProvider.overrideWith(() => _FakeOwed(owed)),
         currentMonthBudgetProvider.overrideWith(
           (ref) async => budget ?? const BudgetData(),
@@ -130,12 +138,54 @@ void main() {
     expect(find.text('Quick add'), findsOneWidget);
   });
 
+  testWidgets('hides every amount when privacy mode is on', (tester) async {
+    await tester.pumpWidget(
+      harness(
+        hidden: true,
+        owed: [
+          Owed(
+            id: 'o1',
+            direction: OwedDirection.receivable,
+            party: 'Ravi',
+            amount: 45000,
+            createdAt: now,
+          ),
+        ],
+        budget: BudgetData(
+          month: BudgetMonth(
+            month: '2026-12',
+            salary: 85000,
+            createdAt: now,
+            updatedAt: now,
+          ),
+          items: [
+            BudgetItem(
+              id: 'b1',
+              month: '2026-12',
+              kind: BudgetKind.spent,
+              label: 'Groceries',
+              amount: 6200,
+              createdAt: now,
+            ),
+          ],
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('₹2,40,000'), findsNothing);
+    expect(find.text('₹45,000'), findsNothing);
+    expect(find.text('₹6,200'), findsNothing);
+    expect(find.text('₹••••'), findsWidgets);
+    expect(find.text('Assets and liabilities hidden'), findsOneWidget);
+  });
+
   testWidgets('tiles switch to the owning tab', (tester) async {
     final container = ProviderContainer(
       overrides: [
         entriesProvider.overrideWith(() => _FakeEntries([entry(1000)])),
         ratesProvider.overrideWith(_FakeRates.new),
-        appSettingsProvider.overrideWith(_FakeSettings.new),
+        appSettingsProvider.overrideWith(() => _FakeSettings()),
         owedProvider.overrideWith(() => _FakeOwed(const [])),
         currentMonthBudgetProvider.overrideWith(
           (ref) async => const BudgetData(),
