@@ -17,6 +17,17 @@ function check(name, ok, detail) {
   if (!ok) failures.push(name);
 }
 
+async function skipTour(page) {
+  const skip = page.getByText('Skip', { exact: true });
+  if ((await skip.count()) > 0) {
+    const box = await skip.first().boundingBox();
+    if (box) {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(900);
+    }
+  }
+}
+
 async function enableSemantics(page) {
   const p = page.locator('flt-semantics-placeholder');
   if (await p.count()) {
@@ -60,6 +71,7 @@ async function launch() {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
   check('loads under /finhealth/', await page.locator('body').innerText().then((t) => t.includes('FinHealth')));
 
   const manifest = await page.evaluate(async () => {
@@ -78,7 +90,10 @@ async function launch() {
   check('manifest start_url is /finhealth/', manifest.startUrl === BASE, manifest.startUrl);
   check('manifest is standalone with 4 icons', manifest.display === 'standalone' && manifest.icons >= 4);
 
-  // Add one entry through the real form.
+  // Add one entry through the real form. Home no longer has a FAB, so use the
+  // Add button on the Holdings dashboard.
+  await page.locator('[aria-label="Holdings"]').click();
+  await page.waitForTimeout(900);
   await page.mouse.click(327, 548);
   await page.waitForTimeout(900);
   for (let i = 0; i < 5; i++) await page.keyboard.press('Tab');
@@ -142,6 +157,7 @@ async function launch() {
   await page.reload({ waitUntil: 'domcontentloaded' }).catch((e) => errors.push(`offline reload: ${e.message}`));
   await page.waitForTimeout(8000);
   await enableSemantics(page);
+  await skipTour(page);
   const offlineText = await page.locator('body').innerText().catch(() => '');
   await page.screenshot({ path: path.join(OUT, 'phase4-offline-subpath.png') });
   check('offline reload renders Home', offlineText.includes('Net worth'), offlineText.slice(0, 80));
@@ -156,6 +172,7 @@ async function launch() {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
   const restartText = await page.locator('body').innerText();
   check('entry survives a browser restart', restartText.includes('1,23,456'), restartText.slice(0, 80));
   await page.screenshot({ path: path.join(OUT, 'phase4-restart.png') });

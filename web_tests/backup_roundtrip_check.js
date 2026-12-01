@@ -13,6 +13,17 @@ const check = (name, ok, detail) => {
   if (!ok) failures.push(name);
 };
 
+async function skipTour(page) {
+  const skip = page.getByText('Skip', { exact: true });
+  if ((await skip.count()) > 0) {
+    const box = await skip.first().boundingBox();
+    if (box) {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(900);
+    }
+  }
+}
+
 async function enableSemantics(page) {
   const p = page.locator('flt-semantics-placeholder');
   if (await p.count()) {
@@ -89,6 +100,7 @@ async function importFile(page, file) {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
 
   // Seed real holdings from the Android export.
   await page.locator('[aria-label="Settings"]').click();

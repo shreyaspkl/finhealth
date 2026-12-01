@@ -1,6 +1,17 @@
 const { webkit, devices } = require('@playwright/test');
 const path = require('path');
 
+async function skipTour(page) {
+  const skip = page.getByText('Skip', { exact: true });
+  if ((await skip.count()) > 0) {
+    const box = await skip.first().boundingBox();
+    if (box) {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(900);
+    }
+  }
+}
+
 async function enableSemantics(page) {
   const p = page.locator('flt-semantics-placeholder');
   if (await p.count()) {
@@ -45,6 +56,7 @@ async function clickText(page, text, fallback) {
   await page.waitForTimeout(9000);
   await page.screenshot({ path: path.join(out, 'review-install-guide.png') });
   await enableSemantics(page);
+  await skipTour(page);
   const guideText = await page.locator('body').innerText();
 
   await clickText(page, 'Continue in browser anyway', { x: 195, y: 590 });
@@ -53,6 +65,7 @@ async function clickText(page, text, fallback) {
   await clickText(page, 'Continue in Safari', { x: 195, y: 700 });
   await page.waitForTimeout(5000);
   await enableSemantics(page);
+  await skipTour(page);
   await page.screenshot({ path: path.join(out, 'pwa-home.png') });
 
   const sw = await page.evaluate(async () => {
@@ -69,6 +82,7 @@ async function clickText(page, text, fallback) {
   await page.reload({ waitUntil: 'domcontentloaded' }).catch((e) => errors.push(e.message));
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
   await page.screenshot({ path: path.join(out, 'offline-home.png') });
   const offlineText = await page.locator('body').innerText().catch(() => '');
   await context.setOffline(false);

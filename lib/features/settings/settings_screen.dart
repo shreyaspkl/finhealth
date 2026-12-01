@@ -10,6 +10,7 @@ import '../../core/formatters.dart';
 import '../../data/backup_files.dart';
 import '../../data/backup_service.dart';
 import '../../state/providers.dart';
+import '../onboarding/app_tour_screen.dart';
 import 'backup_actions.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -139,6 +140,21 @@ class SettingsScreen extends ConsumerWidget {
                     value: version,
                   ),
                   const Divider(height: 24),
+                  _ActionTile(
+                    icon: Icons.explore_outlined,
+                    title: 'App tour',
+                    subtitle: 'See what each tab does',
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (_) => AppTourScreen(
+                            onDone: () => Navigator.of(context).pop(),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                  const Divider(height: 24),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -234,6 +250,7 @@ class SettingsScreen extends ConsumerWidget {
       ref.invalidate(appSettingsProvider);
       ref.invalidate(owedProvider);
       ref.invalidate(budgetProvider);
+      ref.invalidate(currentMonthBudgetProvider);
       final restoredParts = <String>[
         '${data.entryCount} holdings',
         '${data.snapshotCount} snapshots',

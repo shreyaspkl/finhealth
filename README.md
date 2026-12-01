@@ -19,20 +19,26 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
 
 ## What is in this build
 
-- **Home** — net-worth hero amount, assets/liabilities cards, trend line chart,
-  allocation donut with legend. (v1.1 range/masking changes are pending.)
-- **Holdings** — search, seven sort modes, owner/purpose/stale filters,
-  grouped subtotals, effective values, FD/RD/metal/loan details, stale markers,
-  "Still correct", annualised p.a. after one year, swipe delete with undo.
+- **Home** — an overview of everything: net worth, money owed, this month's
+  budget/spend and holdings count as tappable tiles, plus quick-add buttons for a
+  holding, a budget row or an owed record.
+- **Holdings** — the net-worth dashboard: hero amount, trend chart and allocation
+  donut, with tappable Assets/Liabilities cards that open the searchable lists
+  (seven sort modes, owner/purpose/stale filters, grouped subtotals, effective
+  values, FD/RD/metal/loan details, stale markers, "Still correct", annualised
+  p.a. after one year, swipe delete with undo).
 - **Owed** — a separate lending/borrowing ledger: who owes you and whom you owe,
   with a party, description, optional due date, partial payments, open/settled
   filters, per-person totals, search and four sort modes. Deliberately excluded
   from net worth, allocation and snapshots.
-- **Budget** — a month-by-month planner: monthly income at the top, then plain rows of
-  description + amount split into **Spent** and **Planned**. Shows spent,
-  planned and **Left = salary − spent − planned**, with month arrows, copy-free
-  simple entry, undo on delete and over-budget highlighting. Stored per month
-  and kept out of holdings and net worth.
+- **Budget** — a month-by-month planner: monthly income at the top, then plain
+  rows of description + amount split into **Spent** and **Planned**. Shows
+  spent, planned and **Left = monthly income − spent − planned**, with month
+  arrows, simple entry, undo on delete and over-budget highlighting. Stored per
+  month and kept out of holdings and net worth.
+- **First-run tour** — a five-step walkthrough of the app's purpose and every
+  tab, with Skip; replay it from Settings → App tour. It is remembered per
+  device (SQLite settings) and deliberately excluded from backups.
 - **Add / Edit** — category-driven form with FD/RD auto-calculation, loan
   EMI/tenure calculator, gold/silver by grams with a shared rate sheet, tags,
   reminders, notes, live Indian grouping and inline validation.
@@ -199,7 +205,7 @@ The test suite covers INR formatting (including live input grouping), the net
 worth and allocation maths, FD/RD/loan/returns/health-score calculations, the
 v1→v2→v3→v4 migrations, the owed ledger, the monthly budget planner, the backup
 round trip (including v2 files without the newer tables), and SQLite repository
-CRUD / persistence. There are currently **99 tests**. Repository tests use
+CRUD / persistence. There are currently **105 tests**. Repository tests use
 `sqflite_common_ffi` with an in-memory database, so they run on the desktop VM.
 
 ## Demo data
@@ -342,6 +348,17 @@ Budget planner captures (`screenshots/web/`, Playwright WebKit, iPhone 14 profil
 | `budget-empty.png` | Budget tab, empty month, salary prompt |
 | `budget-data.png` | Salary ₹85,000, spent ₹8,000, planned ₹18,000, left ₹59,000 |
 | `budget-dark.png` | Budget tab, dark mode |
+
+Overview and tour captures (`screenshots/web/`, iPhone 14 profile):
+
+| File | Screen |
+|---|---|
+| `tour-welcome.png` | First-run tour, page 1 |
+| `tour-home.png` | Tour explaining the Home tiles |
+| `home-overview.png` | New Home tiles with real data |
+| `home-dark.png` | Home overview, dark mode |
+| `holdings-overview.png` | Holdings dashboard with tappable Assets/Liabilities |
+| `holdings-assets.png` | Assets list opened from the dashboard |
 
 ## Known limitations
 

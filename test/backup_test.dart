@@ -291,6 +291,18 @@ void main() {
     expect(await budget.getItems('2026-01'), isEmpty);
   });
 
+  test('backup keeps the tour flag device-local', () async {
+    await settings.set('tour_completed', true);
+    final json = await service.exportJson(appVersion: '1.5.0');
+    final payload = jsonDecode(json) as Map<String, Object?>;
+    final exportedSettings = payload['settings'] as Map<String, Object?>;
+    expect(exportedSettings.containsKey('tour_completed'), isFalse);
+
+    final parsed = service.parse(json);
+    await service.restore(parsed);
+    expect((await settings.getAll())['tour_completed'], isTrue);
+  });
+
   test('invalid import leaves existing data untouched', () async {
     await entries.create(entry());
     expect(() => service.parse('{bad'), throwsA(isA<BackupException>()));

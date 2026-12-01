@@ -21,6 +21,17 @@ async function waitForLabel(page, text, timeout = 15000) {
   return false;
 }
 
+async function skipTour(page) {
+  const skip = page.getByText('Skip', { exact: true });
+  if ((await skip.count()) > 0) {
+    const box = await skip.first().boundingBox();
+    if (box) {
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(900);
+    }
+  }
+}
+
 async function enableSemantics(page) {
   const p = page.locator('flt-semantics-placeholder');
   if (await p.count()) {
@@ -82,6 +93,7 @@ async function addRecord(page, { direction, party, amount, paid, note }) {
   await page.goto(BASE, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
 
   await page.locator('[aria-label="Owed"]').click();
   await page.waitForTimeout(900);
@@ -119,6 +131,7 @@ async function addRecord(page, { direction, party, amount, paid, note }) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
+  await skipTour(page);
   await page.locator('[aria-label="Owed"]').click();
   await page.waitForTimeout(1000);
   check(

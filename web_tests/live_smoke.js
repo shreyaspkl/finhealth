@@ -77,8 +77,20 @@ const check = (name, ok, detail) => {
       await placeholder.evaluate((el) => el.click());
       await page.waitForTimeout(600);
     }
+    // A fresh profile shows the first-run tour; skip it for the smoke test.
+    const skip = page.getByText('Skip', { exact: true });
+    if ((await skip.count()) > 0) {
+      const box = await skip.first().boundingBox();
+      if (box) {
+        await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+        await page.waitForTimeout(900);
+      }
+    }
     const text = await page.locator('body').innerText().catch(() => '');
-    check('app renders Home', text.includes('Net worth') || text.includes('Install FinHealth'));
+    check(
+      'app renders Home',
+      text.includes('Overview') || text.includes('Install FinHealth'),
+    );
     await page.screenshot({ path: `${OUT}/live-home.png` });
 
     const sw = await page.evaluate(async () => {

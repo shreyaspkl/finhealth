@@ -75,6 +75,13 @@ final backupFilesProvider = Provider<BackupFiles>((ref) {
   return createBackupFiles();
 });
 
+/// Whether the first-run tour has been completed on this device. Stored in the
+/// SQLite settings table so it survives reloads on web and Android.
+final tourCompletedProvider = FutureProvider<bool>((ref) async {
+  final values = await ref.read(settingsRepositoryProvider).getAll();
+  return values['tour_completed'] == true;
+});
+
 final appVersionProvider = FutureProvider<String>((ref) async {
   try {
     final info = await PackageInfo.fromPlatform();
@@ -137,6 +144,7 @@ class EntriesNotifier extends AsyncNotifier<List<Entry>> {
     ref.invalidate(appSettingsProvider);
     ref.invalidate(owedProvider);
     ref.invalidate(budgetProvider);
+    ref.invalidate(currentMonthBudgetProvider);
   }
 
   /// Writes today's snapshot from effective values. Called after a rate change
@@ -228,6 +236,17 @@ class OwedNotifier extends AsyncNotifier<List<Owed>> {
 final owedTotalsProvider = Provider<OwedTotals>((ref) {
   final items = ref.watch(owedProvider).value ?? const <Owed>[];
   return OwedTotals.from(items);
+});
+
+/// The current month's budget, independent of the month being browsed on the
+/// Budget tab. Home reads this so its tile always reflects today.
+final currentMonthBudgetProvider = FutureProvider<BudgetData>((ref) async {
+  final repo = ref.watch(budgetRepositoryProvider);
+  final key = budgetMonthKey(DateTime.now());
+  return BudgetData(
+    month: await repo.getMonth(key),
+    items: await repo.getItems(key),
+  );
 });
 
 /// The month the Budget tab is showing. Defaults to the current month.
@@ -323,6 +342,7 @@ class BudgetNotifier extends AsyncNotifier<BudgetData> {
 
   Future<void> _reload() async {
     state = AsyncData(await _load(_monthKey));
+    ref.invalidate(currentMonthBudgetProvider);
   }
 }
 

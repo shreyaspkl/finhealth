@@ -323,3 +323,39 @@ Running log of choices and trade-offs for the FinHealth MVP.
   greyed-out/nil-result behaviour, and the failure path now always shows a
   message, so a repeat attempt will either import or say why.
 
+
+## Home overview, Holdings dashboard and first-run tour (1.5.0)
+
+- **Information architecture:** the old Home dashboard (hero, trend, allocation)
+  moved to **Holdings**, which is where the detail belongs. The Home tab is now
+  an overview of five tiles — net worth, owed position, this month's budget,
+  spend and holdings count — each of which opens the tab that owns the number.
+  Assets and Liabilities on the Holdings dashboard are tappable and push the
+  existing searchable list (`HoldingsListScreen`) pre-filtered to that type.
+- **Navigation state** moved from `_AppShellState` to
+  `state/navigation.dart` (`AppTab` + `selectedTabProvider`), so tiles and quick
+  actions can switch tabs. Tab order stays Home · Budget · Owed · Holdings ·
+  Settings.
+- **Current-month budget tile** uses a dedicated `currentMonthBudgetProvider`
+  instead of the Budget tab's browsed month, so Home always reflects today. It
+  is invalidated whenever budget rows change, a backup is restored or all data
+  is deleted.
+- **Quick add** on Home pushes the real editors: the holding form, the budget
+  row page (Spent, current month) and the owed form. No duplicate add flows.
+- **First-run tour:** five pages (purpose, Home, Budget, Owed, Holdings) with
+  Skip and Next, shown after the iOS install guide and before the shell. The
+  completion flag lives in the SQLite `settings` table under `tour_completed`
+  and is device-local: excluded from backup export and re-applied after a
+  restore, so importing a backup does not re-show the tour, while a fresh
+  install does. Delete-all clears it, which intentionally brings the tour back.
+  Settings → About → App tour replays it without touching the flag.
+- **Tests:** 105 total, including tour navigation/skip, tile values, and tile →
+  tab navigation. All Playwright scripts now dismiss the tour on first launch;
+  `home_check.js` covers tour → Home tiles → Budget tab → Holdings dashboard →
+  assets list → reload (tour stays dismissed) → dark mode.
+- **Verified:** web (WebKit) and Android emulator; APK 1.5.0 installed over
+  1.4.0 with data intact. Screenshots: `home-overview.png`,
+  `holdings-overview.png`, `holdings-assets.png`, `tour-welcome.png`,
+  `home-dark.png`, `android-1.5.0-tour.png`, `android-1.5.0-home.png`,
+  `android-1.5.0-holdings.png`.
+

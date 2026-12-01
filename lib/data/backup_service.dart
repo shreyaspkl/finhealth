@@ -78,6 +78,9 @@ class BackupService {
     final snapshots = await _snapshots.getAll();
     final rates = await _rates.getAll();
     final settings = await _settings.getAll();
+    // The tour flag is a device preference, not financial data: keep it out of
+    // backups so restoring on a new phone still shows the tour.
+    settings.remove('tour_completed');
     final owed = await _owed.getAll();
     final budgetMonths = await _budget.getAllMonths();
     final budgetItems = await _budget.getAllItems();
@@ -305,6 +308,7 @@ class BackupService {
   /// Replaces all data in one transaction. The theme choice is deliberately
   /// left alone; it is a device preference, not financial data.
   Future<void> restore(BackupData data) async {
+    final keepTour = (await _settings.getAll())['tour_completed'] == true;
     await _db.transaction((txn) async {
       await txn.delete('entries');
       await txn.delete('snapshots');
@@ -336,6 +340,9 @@ class BackupService {
         await _settings.setAll(data.settings, txn);
       }
     });
+    if (keepTour) {
+      await _settings.set('tour_completed', true);
+    }
     await _entries.refreshTodaySnapshot();
   }
 }
