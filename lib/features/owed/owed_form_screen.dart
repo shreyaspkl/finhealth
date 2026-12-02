@@ -156,7 +156,9 @@ class _OwedFormScreenState extends ConsumerState<OwedFormScreen> {
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.next,
                   decoration: InputDecoration(
-                    labelText: receivable ? 'Who owes you' : 'Who you owe',
+                    labelText: receivable
+                        ? 'Who will pay you'
+                        : 'Who you need to pay',
                     hintText: 'Person or company',
                   ),
                   validator: (value) {

@@ -259,12 +259,12 @@ class _OwedScreenState extends ConsumerState<OwedScreen> {
                 segments: const [
                   ButtonSegment(
                     value: OwedDirection.receivable,
-                    label: Text('Owed to me'),
+                    label: Text('I will get'),
                     icon: Icon(Icons.south_west_rounded),
                   ),
                   ButtonSegment(
                     value: OwedDirection.payable,
-                    label: Text('I owe'),
+                    label: Text('I need to pay'),
                     icon: Icon(Icons.north_east_rounded),
                   ),
                 ],
@@ -314,15 +314,15 @@ class _OwedScreenState extends ConsumerState<OwedScreen> {
                     return EmptyState(
                       icon: Icons.handshake_outlined,
                       title: _direction == OwedDirection.receivable
-                          ? 'Nobody owes you yet'
-                          : 'You owe nothing yet',
+                          ? 'Nothing to get yet'
+                          : 'Nothing to pay yet',
                       message:
                           'Track money you lend or borrow with a name and a '
                           'short description. It stays separate from your net '
                           'worth.',
                       actionLabel: _direction == OwedDirection.receivable
-                          ? 'Add lending'
-                          : 'Add borrowing',
+                          ? 'Add money to get'
+                          : 'Add a payment',
                       onAction: () => _openForm(),
                     );
                   }
@@ -403,8 +403,8 @@ class _SummaryCard extends ConsumerWidget {
     final netLabel = net == 0
         ? 'Settled up'
         : net > 0
-        ? '${displayInr(net, hidden: hidden)} in your favour'
-        : '${displayInr(net.abs(), hidden: hidden)} against you';
+        ? '${displayInr(net, hidden: hidden)} to receive'
+        : '${displayInr(net.abs(), hidden: hidden)} to pay';
 
     return Card(
       child: Padding(
@@ -415,7 +415,7 @@ class _SummaryCard extends ConsumerWidget {
               children: [
                 Expanded(
                   child: _TotalColumn(
-                    label: 'Owed to me',
+                    label: 'I will get',
                     value: totals.receivable,
                     color: gain,
                   ),
@@ -430,7 +430,7 @@ class _SummaryCard extends ConsumerWidget {
                 const SizedBox(width: 16),
                 Expanded(
                   child: _TotalColumn(
-                    label: 'I owe',
+                    label: 'I need to pay',
                     value: totals.payable,
                     color: loss,
                     alignEnd: true,
@@ -599,7 +599,7 @@ class _OwedTile extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Semantics(
-                label: receivable ? 'Owed to you' : 'You owe',
+                label: receivable ? 'You will get' : 'You need to pay',
                 child: Container(
                   height: 38,
                   width: 38,

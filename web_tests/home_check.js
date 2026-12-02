@@ -103,26 +103,21 @@ async function importSeed(page) {
   await page.locator('[aria-label="Home"]').click();
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(OUT, 'home-overview.png') });
-  check('net worth tile', await waitForBodyText(page, 'Net worth'));
+  check('net worth row', await waitForBodyText(page, 'Net worth'));
   check('net worth value', await waitForBodyText(page, '27,20,000'));
-  check('budget tile', await waitForBodyText(page, 'This month'));
-  check(
-    'owed tile',
-    (await waitForBodyText(page, 'Nothing owed')) ||
-      (await waitForBodyText(page, 'in your favour')),
-  );
+  check('receivables row', await waitForBodyText(page, 'I will get'));
+  check('payables row', await waitForBodyText(page, 'I need to pay'));
+  check('month row', await waitForBodyText(page, 'This month'));
   check('quick add', await waitForBodyText(page, 'Quick add'));
 
-  // Budget tile navigates.
-  await page.mouse.click(278, 287);
+  // Budget tab from the bottom bar.
+  await page.locator('[aria-label="Budget"]').click();
   await page.waitForTimeout(1200);
-  check('budget tile opens Budget', await waitForLabel(page, 'Monthly income'));
-
-  await page.locator('[aria-label="Home"]').click();
-  await page.waitForTimeout(900);
+  check('budget tab opens', await waitForLabel(page, 'Monthly income'));
 
   // Holdings dashboard and drill-down.
-  await page.mouse.click(195, 180);
+  await page.locator('[aria-label="Holdings"]').click();
+  await page.waitForTimeout(1200);
   await page.waitForTimeout(1500);
   await page.screenshot({ path: path.join(OUT, 'holdings-overview.png') });
   check('holdings dashboard', await waitForBodyText(page, 'Net worth trend'));

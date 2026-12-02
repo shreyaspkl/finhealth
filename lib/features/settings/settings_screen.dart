@@ -203,7 +203,16 @@ class SettingsScreen extends ConsumerWidget {
 
     try {
       final bytes = await ref.read(backupFilesProvider).pick();
-      if (bytes == null) return;
+      if (bytes == null) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text(
+              'No file selected. If the picker closed on its own, try again.',
+            ),
+          ),
+        );
+        return;
+      }
       final data = service.parse(utf8.decode(bytes));
 
       if (!context.mounted) return;

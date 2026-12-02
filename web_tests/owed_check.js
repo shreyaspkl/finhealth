@@ -59,7 +59,7 @@ async function fillField(page, labelPart, value) {
 
 async function addRecord(page, { direction, party, amount, paid, note }) {
   if (direction === 'payable') {
-    await clickText(page, 'I owe');
+    await clickText(page, 'I need to pay');
     await page.waitForTimeout(500);
   }
   await clickText(page, 'Add');
@@ -100,7 +100,7 @@ async function addRecord(page, { direction, party, amount, paid, note }) {
   await page.screenshot({ path: path.join(OUT, 'owed-empty.png') });
   await page.mouse.move(8, 300);
   const emptyText = await page.locator('body').innerText();
-  check('empty state shown', emptyText.includes('Nobody owes you yet'));
+  check('empty state shown', emptyText.includes('Nothing to get yet'));
 
   await addRecord(page, {
     direction: 'receivable',
@@ -117,7 +117,7 @@ async function addRecord(page, { direction, party, amount, paid, note }) {
   });
 
   // Back to the receivable view for the light screenshot.
-  await clickText(page, 'Owed to me');
+  await clickText(page, 'I will get');
   await page.waitForTimeout(800);
   await page.mouse.move(8, 300);
   await page.waitForTimeout(300);

@@ -85,7 +85,7 @@ async function waitForBodyText(page, text, timeout = 15000) {
   check('net worth no longer shown', !hiddenBody.includes('27,20,000'));
 
   // Holdings dashboard is masked too.
-  await page.mouse.click(195, 180);
+  await page.locator('[aria-label="Holdings"]').click();
   await page.waitForTimeout(1200);
   await page.screenshot({ path: path.join(OUT, 'holdings-hidden.png') });
   const holdingsBody = await page.locator('body').innerText();

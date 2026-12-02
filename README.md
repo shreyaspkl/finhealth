@@ -19,9 +19,9 @@ still runs end-to-end on the v1.0.0 data it upgrades in place.
 
 ## What is in this build
 
-- **Home** — an overview of everything: net worth, money owed, this month's
-  budget/spend and holdings count as tappable tiles, plus quick-add buttons for a
-  holding, a budget row or an owed record.
+- **Home** - a single balance-sheet card with equally weighted rows: net worth,
+  I will get, I need to pay and this month's budget, each opening its tab, plus
+  quick-add buttons for an expense, a holding or money owed.
 - **Holdings** — the net-worth dashboard: hero amount, trend chart and allocation
   donut, with tappable Assets/Liabilities cards that open the searchable lists
   (seven sort modes, owner/purpose/stale filters, grouped subtotals, effective

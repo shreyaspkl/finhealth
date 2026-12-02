@@ -128,10 +128,11 @@ void main() {
     expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Net worth'), findsOneWidget);
     expect(find.text('₹2,40,000'), findsOneWidget);
-    expect(find.text('Owed'), findsWidgets);
-    expect(find.text('₹21,000'), findsOneWidget);
-    expect(find.text('in your favour'), findsOneWidget);
-    expect(find.text('This month'), findsOneWidget);
+    expect(find.text('I will get'), findsOneWidget);
+    expect(find.text('₹33,000'), findsOneWidget);
+    expect(find.text('I need to pay'), findsOneWidget);
+    expect(find.text('₹12,000'), findsOneWidget);
+    expect(find.text('Left this month'), findsOneWidget);
     expect(find.text('₹60,800'), findsOneWidget);
     expect(find.text('Quick add'), findsOneWidget);
   });
@@ -204,11 +205,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(container.read(selectedTabProvider), AppTab.budget);
 
-    await tester.tap(find.text('Holdings'));
+    await tester.tap(find.text('Net worth'));
     await tester.pumpAndSettle();
     expect(container.read(selectedTabProvider), AppTab.holdings);
 
-    await tester.tap(find.text('Owed').first);
+    await tester.tap(find.text('I will get'));
     await tester.pumpAndSettle();
     expect(container.read(selectedTabProvider), AppTab.owed);
   });

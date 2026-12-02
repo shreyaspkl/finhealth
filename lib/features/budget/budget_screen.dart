@@ -192,14 +192,14 @@ class _BudgetScreenState extends ConsumerState<BudgetScreen> {
       floatingActionButton: showFab
           ? Semantics(
               label: _kind == BudgetKind.spent
-                  ? 'Add spend row'
-                  : 'Add plan row',
+                  ? 'Add expense row'
+                  : 'Add planned row',
               button: true,
               child: FloatingActionButton.extended(
                 onPressed: () => _openItem(),
                 icon: const Icon(Icons.add_rounded),
                 label: Text(
-                  _kind == BudgetKind.spent ? 'Add spend' : 'Add plan',
+                  _kind == BudgetKind.spent ? 'Add expense' : 'Add planned',
                 ),
               ),
             )
@@ -343,6 +343,13 @@ class _SummaryCard extends StatelessWidget {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              'Income − spent − planned',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
@@ -556,13 +563,13 @@ class _ItemList extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               Semantics(
-                label: spent ? 'Add spend row' : 'Add plan row',
+                label: spent ? 'Add expense row' : 'Add planned row',
                 button: true,
                 excludeSemantics: true,
                 child: FilledButton.tonalIcon(
                   onPressed: onAdd,
                   icon: const Icon(Icons.add_rounded),
-                  label: Text(spent ? 'Add spend' : 'Add plan'),
+                  label: Text(spent ? 'Add expense' : 'Add planned'),
                 ),
               ),
             ],

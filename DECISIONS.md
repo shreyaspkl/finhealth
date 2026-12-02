@@ -416,3 +416,30 @@ Running log of choices and trade-offs for the FinHealth MVP.
   Screenshots: `home-overview.png`, `tour-welcome.png`,
   `android-1.7.0-home.png`.
 
+
+## Import reliability, plain-English owed wording and a balanced Home (1.7.1)
+
+- **Backup import flakiness:** the system/file picker can resolve before the
+  chosen file is readable (iOS iCloud download, Android content providers), which
+  made the first attempts silently do nothing. `readPickedFile` now retries the
+  read for ~3 s, the Android/iOS path still falls back to the cached file path,
+  and the UI now says "No file selected…" when the picker returns nothing and a
+  clear message when the bytes stay unreadable. Selecting the file once and
+  tapping Restore should now work first time.
+- **Owed wording:** directions are "I will get" and "I need to pay" everywhere
+  (tabs, summary, form labels, empty states, Home rows), replacing "Owed to me /
+  I owe". Net reads "… to receive / to pay". Internals still use
+  `receivable`/`payable`.
+- **Budget:** "Left" already subtracted planned amounts; the summary now states
+  the formula ("Income - spent - planned") under the figure so it is obvious.
+  The row editor is labelled **Add expense / Add planned expense / Save
+  expense**, the FAB reads **Add expense / Add planned**, and the Home quick
+  action is **Expense** instead of "Budget row".
+- **Home layout:** the duplicated Holdings tile is gone (net worth opens the same
+  dashboard), and the hero net-worth tile is replaced by a single card of four
+  equal rows — net worth, I will get, I need to pay, this month — so no metric is
+  visually privileged. Quick add is Expense · Holding · Money.
+- **Verified:** 106 tests, WebKit suites (Home, privacy, Budget, Owed, backup
+  round-trip incl. v4), Android emulator install over 1.7.0. Screenshots
+  `home-overview.png`, `owed-list.png`, `budget-data.png`, `android-1.7.1-*.png`.
+

@@ -30,8 +30,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Owed'), findsOneWidget);
-    expect(find.text('Nobody owes you yet'), findsOneWidget);
-    expect(find.text('Add lending'), findsOneWidget);
+    expect(find.text('Nothing to get yet'), findsOneWidget);
+    expect(find.text('Add money to get'), findsOneWidget);
   });
 
   testWidgets('lists open records grouped by party and totals', (tester) async {
@@ -64,7 +64,7 @@ void main() {
     expect(find.textContaining('₹13,000'), findsWidgets);
     expect(find.text('Due in 12d'), findsOneWidget);
 
-    await tester.tap(find.text('I owe').first);
+    await tester.tap(find.text('I need to pay').first);
     await tester.pumpAndSettle();
     expect(find.text('Anil'), findsOneWidget);
     expect(find.text('Sofa repair'), findsOneWidget);
@@ -78,6 +78,6 @@ void main() {
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
     expect(find.text('New record'), findsOneWidget);
-    expect(find.text('Who owes you'), findsOneWidget);
+    expect(find.text('Who will pay you'), findsOneWidget);
   });
 }

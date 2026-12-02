@@ -35,10 +35,14 @@ class _WebBackupFiles implements BackupFiles {
       type: FileType.any,
     );
     if (file == null) return null;
-    final bytes = await file.readAsBytes();
-    if (bytes.isEmpty) {
+
+    // Safari can resolve the picker before the bytes are available (especially
+    // for a file that is still downloading), so retry before giving up.
+    final bytes = await readPickedFile(file);
+    if (bytes == null) {
       throw const BackupFileReadException(
-        'That file is empty. Export a fresh backup and try again.',
+        'Could not read that file yet. Wait for it to finish downloading in '
+        'Files, then tap Restore again.',
       );
     }
     return bytes;

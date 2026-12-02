@@ -3,8 +3,8 @@ import '../core/dates.dart';
 /// Which way the money moves. `receivable` = someone owes me,
 /// `payable` = I owe someone.
 enum OwedDirection {
-  receivable('receivable', 'Owed to me'),
-  payable('payable', 'I owe');
+  receivable('receivable', 'I will get'),
+  payable('payable', 'I need to pay');
 
   const OwedDirection(this.id, this.label);
 

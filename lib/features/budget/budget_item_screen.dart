@@ -86,7 +86,13 @@ class _BudgetItemScreenState extends ConsumerState<BudgetItemScreen> {
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: Text(_isEditing ? 'Edit row' : 'Add row'),
+        title: Text(
+          _isEditing
+              ? 'Edit expense'
+              : _kind == BudgetKind.spent
+              ? 'Add expense'
+              : 'Add planned expense',
+        ),
         actions: [
           TextButton(
             onPressed: _saving ? null : _save,
@@ -160,8 +166,7 @@ class _BudgetItemScreenState extends ConsumerState<BudgetItemScreen> {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  'Rows stay in this month only and never change your '
-                  'holdings or net worth.',
+                  'This month only. It never changes your holdings or net worth.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 24),
@@ -173,7 +178,7 @@ class _BudgetItemScreenState extends ConsumerState<BudgetItemScreen> {
                           width: 18,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Text('Save row'),
+                      : const Text('Save expense'),
                 ),
               ],
             ),

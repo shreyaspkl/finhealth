@@ -1,4 +1,7 @@
+import 'dart:async';
 import 'dart:typed_data';
+
+import 'package:file_picker/file_picker.dart';
 
 import 'backup_files_io.dart'
     if (dart.library.js_interop) 'backup_files_web.dart'
@@ -23,3 +26,24 @@ abstract class BackupFiles {
 }
 
 BackupFiles createBackupFiles() => impl.createBackupFiles();
+
+/// iOS often reports a file before an iCloud download has finished, and some
+/// Android providers need a moment before the cache copy is readable. Retrying
+/// for a couple of seconds turns the old "nothing happens" into a successful
+/// import on the first try.
+Future<Uint8List?> readPickedFile(
+  PlatformFile file, {
+  int attempts = 12,
+  Duration delay = const Duration(milliseconds: 250),
+}) async {
+  for (var attempt = 0; attempt < attempts; attempt++) {
+    try {
+      final bytes = await file.readAsBytes();
+      if (bytes.isNotEmpty) return bytes;
+    } catch (_) {
+      // Retry below.
+    }
+    if (attempt < attempts - 1) await Future<void>.delayed(delay);
+  }
+  return null;
+}

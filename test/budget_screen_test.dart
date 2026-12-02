@@ -60,7 +60,7 @@ void main() {
     expect(find.text('Spent'), findsWidgets);
     expect(find.text('Planned'), findsWidgets);
     expect(find.text('No spends yet'), findsOneWidget);
-    expect(find.text('Add spend'), findsWidgets);
+    expect(find.text('Add expense'), findsWidgets);
   });
 
   testWidgets('shows rows, totals and the remaining amount', (tester) async {
@@ -112,13 +112,13 @@ void main() {
     await tester.pumpWidget(harness(BudgetData(month: month(85000))));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add spend'));
+    await tester.tap(find.text('Add expense'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add row'), findsOneWidget);
+    expect(find.text('Add expense'), findsOneWidget);
     expect(find.text('What was it for?'), findsOneWidget);
     expect(find.text('Amount'), findsOneWidget);
-    expect(find.text('Save row'), findsOneWidget);
+    expect(find.text('Save expense'), findsOneWidget);
   });
 
   testWidgets('row editor keeps fields above an open keyboard', (tester) async {
@@ -128,7 +128,7 @@ void main() {
 
     await tester.pumpWidget(harness(BudgetData(month: month(85000))));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Add spend'));
+    await tester.tap(find.text('Add expense'));
     await tester.pumpAndSettle();
 
     // Simulate the on-screen keyboard covering the bottom 300 logical pixels.
@@ -151,6 +151,6 @@ void main() {
         reason: 'field $i must stay clear of the keyboard',
       );
     }
-    expect(find.text('Save row'), findsOneWidget);
+    expect(find.text('Save expense'), findsOneWidget);
   });
 }

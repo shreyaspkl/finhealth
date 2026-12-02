@@ -31,28 +31,22 @@ class _IoBackupFiles implements BackupFiles {
     );
     if (file == null) return null;
 
-    Uint8List? bytes;
-    try {
-      final read = await file.readAsBytes();
-      if (read.isNotEmpty) bytes = read;
-    } catch (_) {
-      // Fall back to the path below; some providers only expose a URI path.
-    }
-    if (bytes == null) {
-      final path = file.path;
-      if (path != null) {
-        final handle = File(path);
-        if (await handle.exists()) {
-          final read = await handle.readAsBytes();
-          if (read.isNotEmpty) bytes = read;
-        }
+    // The plugin can return before the cached copy is readable (iOS iCloud
+    // download, Android content providers), so give it a few seconds.
+    final bytes = await readPickedFile(file);
+    if (bytes != null) return bytes;
+
+    final path = file.path;
+    if (path != null) {
+      final handle = File(path);
+      if (await handle.exists()) {
+        final read = await handle.readAsBytes();
+        if (read.isNotEmpty) return read;
       }
     }
-    if (bytes == null) {
-      throw const BackupFileReadException(
-        'Could not read that file. Export a fresh backup and try again.',
-      );
-    }
-    return bytes;
+    throw const BackupFileReadException(
+      'Could not read that file yet. If it is stored in iCloud or Drive, open '
+      'it once, then try Restore again.',
+    );
   }
 }
