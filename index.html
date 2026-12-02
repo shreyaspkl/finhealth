@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <base href="/finhealth/">
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="FinTrack — a calm, offline personal net-worth tracker for India.">
+  <meta name="format-detection" content="telephone=no">
+
+  <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7F6">
+  <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0E1312">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="FinTrack">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+
+  <link rel="icon" type="image/png" href="favicon.png">
+  <title>FinTrack</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    :root {
+      color-scheme: light dark;
+      --fh-bg: #F5F7F6;
+      --fh-accent: #0F6B5C;
+      --fh-dot: #0F6B5C;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fh-bg: #0E1312;
+        --fh-dot: #7FD8C5;
+      }
+    }
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--fh-bg);
+      overscroll-behavior: none;
+      /* An app shell has nothing to scroll. Pinning the document stops iOS
+         Safari from scrolling the whole Flutter canvas away when a text field
+         near the bottom is focused. */
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+    }
+    body {
+      box-sizing: border-box;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        env(safe-area-inset-bottom) env(safe-area-inset-left);
+      -webkit-tap-highlight-color: transparent;
+      -webkit-touch-callout: none;
+      user-select: none;
+    }
+    #fh-loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--fh-bg);
+      z-index: 9999;
+      transition: opacity 160ms ease;
+    }
+    #fh-loading.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .fh-dot {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      background: var(--fh-dot);
+      animation: fh-pulse 1.1s ease-in-out infinite;
+    }
+    @keyframes fh-pulse {
+      0%, 100% { transform: scale(0.72); opacity: 0.45; }
+      50% { transform: scale(1); opacity: 1; }
+    }
+    /* Startup diagnostics. Hidden unless something actually fails, so it stays
+       out of the way during a normal boot. */
+    #fh-log {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      max-height: 45vh;
+      overflow: auto;
+      margin: 0;
+      padding: 10px 12px calc(12px + env(safe-area-inset-bottom)) 12px;
+      background: rgba(0, 0, 0, 0.06);
+      color: #7a1f1f;
+      font: 11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+      white-space: pre-wrap;
+      word-break: break-word;
+      text-align: left;
+      direction: ltr;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    #fh-log:empty { display: none; }
+  </style>
+</head>
+<body>
+  <div id="fh-loading" aria-hidden="true">
+    <div class="fh-dot"></div>
+    <pre id="fh-log"></pre>
+  </div>
+  <script>
+    (function () {
+      var loading = document.getElementById('fh-loading');
+      var log = document.getElementById('fh-log');
+      var lines = 0;
+      function note(message) {
+        if (!log || lines > 40) return;
+        lines++;
+        log.textContent += message + '\n';
+      }
+      window.addEventListener('error', function (event) {
+        note('error: ' + (event.message || event.error) +
+          ' @ ' + (event.filename || '?') + ':' + (event.lineno || 0));
+      });
+      window.addEventListener('unhandledrejection', function (event) {
+        var reason = event.reason;
+        note('promise: ' + (reason && (reason.stack || reason.message) || reason));
+      });
+      var originalError = console.error;
+      console.error = function () {
+        note('console: ' + Array.prototype.join.call(arguments, ' '));
+        originalError.apply(console, arguments);
+      };
+      // Flutter loads one CanvasKit build depending on the engine, and it is
+      // fetched before the worker controls the page. Once the app has painted,
+      // hand the list of resources it actually used to the worker so offline
+      // works without pre-caching both CanvasKit variants.
+      function seedCache() {
+        var controller = navigator.serviceWorker && navigator.serviceWorker.controller;
+        if (!controller) return;
+        var prefix = new URL(document.baseURI).href;
+        var urls = performance
+          .getEntriesByType('resource')
+          .map(function (entry) { return entry.name; })
+          .filter(function (url) { return url.indexOf(prefix) === 0; });
+        controller.postMessage({ type: 'cache-urls', urls: urls });
+      }
+      function hide() {
+        if (!loading) return;
+        loading.classList.add('hidden');
+        window.setTimeout(function () { loading.remove(); }, 250);
+      }
+      window.addEventListener('flutter-first-frame', function () {
+        hide();
+        window.setTimeout(seedCache, 1500);
+      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          window.setTimeout(seedCache, 1500);
+        });
+      }
+      // iOS also pans the visual viewport on focus. Reset the document so the
+      // Flutter canvas cannot be scrolled out of view.
+      function pinToTop() {
+        if (window.scrollX !== 0 || window.scrollY !== 0) {
+          window.scrollTo(0, 0);
+        }
+      }
+      window.addEventListener('scroll', pinToTop, { passive: true });
+      window.addEventListener(
+        'focusin',
+        function () {
+          window.setTimeout(pinToTop, 50);
+          window.setTimeout(pinToTop, 350);
+        },
+        true,
+      );
+      window.setTimeout(hide, 20000);
+      window.setTimeout(function () {
+        if (loading && !loading.classList.contains('hidden')) {
+          note('Still loading after 20s. The first visit downloads about 10 MB.');
+        }
+        seedCache();
+      }, 20000);
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('service_worker.js').catch(function (error) {
+            console.warn('FinTrack service worker registration failed', error);
+            note('worker: ' + (error && error.message || error));
+          });
+        });
+      }
+    })();
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
