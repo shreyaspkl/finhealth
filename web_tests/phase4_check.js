@@ -72,7 +72,7 @@ async function launch() {
   await page.waitForTimeout(9000);
   await enableSemantics(page);
   await skipTour(page);
-  check('loads under /finhealth/', await page.locator('body').innerText().then((t) => t.includes('FinHealth')));
+  check('loads under /finhealth/', await page.locator('body').innerText().then((t) => t.includes('FinTrack')));
 
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector('link[rel="manifest"]');

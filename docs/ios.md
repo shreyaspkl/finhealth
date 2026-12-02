@@ -1,9 +1,9 @@
-# Running FinHealth on iOS
+# Running FinTrack on iOS
 
 The iOS target is now scaffolded in `ios/`:
 
 - Bundle ID: `com.shreyas.finhealth`
-- Display name: `FinHealth`
+- Display name: `FinTrack`
 - Deployment target: iOS 15.0 (iPhone 14 runs iOS 16+)
 - Flutter code is shared; `sqflite` has a native iOS implementation
 
@@ -79,11 +79,11 @@ jobs:
       - run: flutter build ios --simulator --debug
       - run: |
           cd build/ios/iphonesimulator
-          zip -r FinHealth-simulator.zip Runner.app
+          zip -r FinTrack-simulator.zip Runner.app
       - uses: actions/upload-artifact@v4
         with:
-          name: FinHealth-iOS-Simulator
-          path: build/ios/iphonesimulator/FinHealth-simulator.zip
+          name: FinTrack-iOS-Simulator
+          path: build/ios/iphonesimulator/FinTrack-simulator.zip
 ```
 
 The resulting `Runner.app` can be uploaded to a browser-based iOS simulator

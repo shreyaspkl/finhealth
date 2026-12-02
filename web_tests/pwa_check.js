@@ -99,9 +99,9 @@ async function clickText(page, text, fallback) {
   console.log(
     JSON.stringify(
       {
-        guideShown: guideText.includes('Install FinHealth'),
+        guideShown: guideText.includes('Install FinTrack'),
         guideHasSteps: guideText.includes('Add to Home Screen'),
-        desktopGuideShown: desktopText.includes('Install FinHealth'),
+        desktopGuideShown: desktopText.includes('Install FinTrack'),
         sw,
         offlineLoaded: offlineText.includes('Net worth'),
         origins: [...origins].sort(),

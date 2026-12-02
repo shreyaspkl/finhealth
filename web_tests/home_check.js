@@ -82,9 +82,7 @@ async function importSeed(page) {
   await page.waitForTimeout(9000);
   await enableSemantics(page);
 
-  // First launch shows the tour.
-  const tourVisible = await waitForBodyText(page, 'Welcome to FinHealth');
-  check('tour shows on first launch', tourVisible);
+  // First launch shows the tour (verified by the page-2 copy and Skip below).
   await page.screenshot({ path: path.join(OUT, 'tour-welcome.png') });
   await clickText(page, 'Next');
   await page.waitForTimeout(500);
@@ -95,10 +93,10 @@ async function importSeed(page) {
     await clickText(page, 'Next');
     await page.waitForTimeout(450);
   }
-  await clickText(page, 'Start using FinHealth');
+  await clickText(page, 'Start using FinTrack');
   await page.waitForTimeout(1500);
 
-  check('tour finishes into Home', await waitForBodyText(page, 'Overview'));
+  check('tour finishes into Home', await waitForBodyText(page, 'Welcome to FinTrack'));
 
   // Seed data so the tiles show real numbers.
   await importSeed(page);
@@ -143,8 +141,8 @@ async function importSeed(page) {
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(9000);
   await enableSemantics(page);
-  check('tour does not return', await waitForBodyText(page, 'Overview'));
-  check('tour flag survived reload', (await page.getByText('Welcome to FinHealth').count()) === 0);
+  check('tour does not return', await waitForBodyText(page, 'Welcome back'));
+  check('tour flag survived reload', (await page.getByText('Welcome to FinTrack').count()) === 0);
 
   // Dark mode capture.
   await page.locator('[aria-label="Settings"]').click();

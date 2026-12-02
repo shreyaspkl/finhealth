@@ -21,7 +21,7 @@ class FinHealthApp extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider).value ?? ThemeMode.system;
 
     return MaterialApp(
-      title: 'FinHealth',
+      title: 'FinTrack',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,

@@ -31,7 +31,7 @@ class _WebBackupFiles implements BackupFiles {
     // FileType.any keeps the file selectable on iOS, where a .json filter can
     // grey out a backup downloaded into Files. The content is validated after.
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose a FinHealth backup',
+      dialogTitle: 'Choose a FinTrack backup',
       type: FileType.any,
     );
     if (file == null) return null;

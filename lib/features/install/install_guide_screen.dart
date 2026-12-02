@@ -24,23 +24,31 @@ class _InstallGuideScreenState extends State<InstallGuideScreen> {
             children: [
               Align(
                 alignment: Alignment.centerLeft,
-                child: Container(
-                  height: 74,
-                  width: 74,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(22),
-                  ),
-                  child: Icon(
-                    Icons.show_chart_rounded,
-                    size: 38,
-                    color: theme.colorScheme.onPrimaryContainer,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(22),
+                  child: Image.asset(
+                    'assets/branding/fintrack-logo.png',
+                    height: 74,
+                    width: 74,
+                    errorBuilder: (_, _, _) => Container(
+                      height: 74,
+                      width: 74,
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.primaryContainer,
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Icon(
+                        Icons.show_chart_rounded,
+                        size: 38,
+                        color: theme.colorScheme.onPrimaryContainer,
+                      ),
+                    ),
                   ),
                 ),
               ),
               const SizedBox(height: 22),
               Text(
-                'Install FinHealth',
+                'Install FinTrack',
                 style: theme.textTheme.headlineMedium?.copyWith(
                   fontWeight: FontWeight.w700,
                   letterSpacing: -0.6,
@@ -48,7 +56,7 @@ class _InstallGuideScreenState extends State<InstallGuideScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Use FinHealth full-screen and offline, like a normal app. '
+                'Use FinTrack full-screen and offline, like a normal app. '
                 'The install takes a few seconds.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -93,7 +101,7 @@ class _InstallGuideScreenState extends State<InstallGuideScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Open FinHealth from your Home Screen. Data saved in '
+                        'Open FinTrack from your Home Screen. Data saved in '
                         'Safari does not carry over to the installed app.',
                         style: theme.textTheme.bodySmall,
                       ),
@@ -112,7 +120,7 @@ class _InstallGuideScreenState extends State<InstallGuideScreen> {
               const SizedBox(height: 28),
               if (_warned) ...[
                 Text(
-                  'You can use FinHealth in this Safari tab, but iOS will keep '
+                  'You can use FinTrack in this Safari tab, but iOS will keep '
                   'its data separate from the Home Screen app.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.error,

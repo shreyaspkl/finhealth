@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// FinHealth's single source of visual truth: one calm teal accent, rounded
+/// FinTrack's single source of visual truth: one calm teal accent, rounded
 /// cards, soft surfaces, and a type scale built around the net-worth figure.
 abstract final class AppTheme {
   static const Color _seed = Color(0xFF0F6B5C);

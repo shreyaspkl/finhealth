@@ -11,7 +11,7 @@ class _IoBackupFiles implements BackupFiles {
   @override
   Future<bool> save(Uint8List bytes, String fileName) async {
     final uri = await FilePicker.saveFile(
-      dialogTitle: 'Save FinHealth backup',
+      dialogTitle: 'Save FinTrack backup',
       fileName: fileName,
       bytes: bytes,
       mimeType: 'application/json',
@@ -26,7 +26,7 @@ class _IoBackupFiles implements BackupFiles {
     // looked like "nothing happens" after choosing a backup. The file content
     // is validated by BackupService.parse instead.
     final file = await FilePicker.pickFile(
-      dialogTitle: 'Choose a FinHealth backup',
+      dialogTitle: 'Choose a FinTrack backup',
       type: FileType.any,
     );
     if (file == null) return null;

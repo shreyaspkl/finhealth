@@ -45,7 +45,7 @@ const check = (name, ok, detail) => {
   });
   check('shell served with the deploy base path', shell.base === new URL(BASE).pathname, shell.base);
   check('apple-touch-icon linked', Boolean(shell.appleIcon));
-  check('title is FinHealth', shell.title === 'FinHealth', shell.title);
+  check('title is FinTrack', shell.title === 'FinTrack', shell.title);
 
   const manifest = await page.evaluate(async () => {
     const link = document.querySelector('link[rel="manifest"]');
@@ -89,7 +89,7 @@ const check = (name, ok, detail) => {
     const text = await page.locator('body').innerText().catch(() => '');
     check(
       'app renders Home',
-      text.includes('Overview') || text.includes('Install FinHealth'),
+      text.includes('Overview') || text.includes('Install FinTrack'),
     );
     await page.screenshot({ path: `${OUT}/live-home.png` });
 

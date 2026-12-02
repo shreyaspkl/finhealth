@@ -1,4 +1,4 @@
-# FinHealth
+# FinTrack
 
 A clean, offline personal net-worth tracker for India, built with Flutter. The
 Android build is complete and verified. An iOS target is scaffolded from the
@@ -118,8 +118,8 @@ manifests add it only for the VM service and hot reload.
 
 ## Web app (iPhone PWA)
 
-FinHealth also builds as an installable web app (PWA) from the same Dart code.
-This is the only way to use FinHealth on an iPhone without a Mac: open the URL
+FinTrack also builds as an installable web app (PWA) from the same Dart code.
+This is the only way to use FinTrack on an iPhone without a Mac: open the URL
 in Safari, add it to the Home Screen, and it runs full-screen and offline.
 
 ```powershell
@@ -151,7 +151,7 @@ table on web; Android keeps `finhealth_theme.txt`.
    largest one; later launches come from the offline cache.
 2. Tap **Share** → **Add to Home Screen** → **Add**.
 3. Keep **Open as Web App** turned on (the default on iOS 26 and later).
-4. Launch FinHealth from the Home Screen, not from that Safari tab.
+4. Launch FinTrack from the Home Screen, not from that Safari tab.
 
 **Do not change this URL after installing:** a different domain or path means
 different browser storage, and the app will appear empty.

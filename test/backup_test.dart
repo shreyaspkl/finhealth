@@ -311,6 +311,6 @@ void main() {
 
   test('backup file name has no colons and is sortable', () {
     final name = backupFileName(DateTime(2026, 11, 16, 9, 5));
-    expect(name, 'finhealth-backup-20261116-0905.json');
+    expect(name, 'fintrack-backup-20261116-0905.json');
   });
 }

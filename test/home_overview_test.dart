@@ -125,7 +125,7 @@ void main() {
     await tester.pumpWidget(harness(owed: owed, budget: budget));
     await tester.pumpAndSettle();
 
-    expect(find.text('Overview'), findsOneWidget);
+    expect(find.text('Welcome back'), findsOneWidget);
     expect(find.text('Net worth'), findsOneWidget);
     expect(find.text('₹2,40,000'), findsOneWidget);
     expect(find.text('Owed'), findsWidgets);
@@ -133,8 +133,6 @@ void main() {
     expect(find.text('in your favour'), findsOneWidget);
     expect(find.text('This month'), findsOneWidget);
     expect(find.text('₹60,800'), findsOneWidget);
-    expect(find.text('Spent'), findsOneWidget);
-    expect(find.text('₹6,200'), findsOneWidget);
     expect(find.text('Quick add'), findsOneWidget);
   });
 

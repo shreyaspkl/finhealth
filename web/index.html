@@ -5,7 +5,7 @@
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="FinHealth — a calm, offline personal net-worth tracker for India.">
+  <meta name="description" content="FinTrack — a calm, offline personal net-worth tracker for India.">
   <meta name="format-detection" content="telephone=no">
 
   <meta name="theme-color" media="(prefers-color-scheme: light)" content="#F5F7F6">
@@ -14,11 +14,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="FinHealth">
+  <meta name="apple-mobile-web-app-title" content="FinTrack">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <link rel="icon" type="image/png" href="favicon.png">
-  <title>FinHealth</title>
+  <title>FinTrack</title>
   <link rel="manifest" href="manifest.json">
 
   <style>
@@ -186,7 +186,7 @@
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
           navigator.serviceWorker.register('service_worker.js').catch(function (error) {
-            console.warn('FinHealth service worker registration failed', error);
+            console.warn('FinTrack service worker registration failed', error);
             note('worker: ' + (error && error.message || error));
           });
         });

@@ -15,7 +15,7 @@ void main() {
     var done = 0;
     await tester.pumpWidget(harness(() => done++));
 
-    expect(find.text('Welcome to FinHealth'), findsOneWidget);
+    expect(find.text('Welcome to FinTrack'), findsOneWidget);
     expect(find.text('Skip'), findsOneWidget);
 
     await tester.tap(find.text('Next'));
@@ -33,9 +33,9 @@ void main() {
     await tester.tap(find.text('Next'));
     await tester.pumpAndSettle();
     expect(find.text('Holdings holds the detail'), findsOneWidget);
-    expect(find.text('Start using FinHealth'), findsOneWidget);
+    expect(find.text('Start using FinTrack'), findsOneWidget);
 
-    await tester.tap(find.text('Start using FinHealth'));
+    await tester.tap(find.text('Start using FinTrack'));
     expect(done, 1);
   });
 

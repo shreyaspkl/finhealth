@@ -15,17 +15,20 @@ class _TourPage {
     required this.icon,
     required this.title,
     required this.body,
+    this.asset,
   });
 
   final IconData icon;
   final String title;
   final String body;
+  final String? asset;
 }
 
 const _pages = <_TourPage>[
   _TourPage(
     icon: Icons.account_balance_wallet_rounded,
-    title: 'Welcome to FinHealth',
+    asset: 'assets/branding/fintrack-logo.png',
+    title: 'Welcome to FinTrack',
     body:
         'Your private money picture: what you own, what you owe, and what you '
         'plan to spend — all on this device, no account, works offline.',
@@ -34,7 +37,7 @@ const _pages = <_TourPage>[
     icon: Icons.space_dashboard_rounded,
     title: 'Home is your overview',
     body:
-        'Net worth, money owed, this month\'s budget and spending at a glance. '
+        'Net worth, money owed, this month\'s budget and your holdings at a glance. '
         'Tap any tile to jump straight to that tab.',
   ),
   _TourPage(
@@ -115,11 +118,22 @@ class _AppTourScreenState extends State<AppTourScreen> {
                             color: theme.colorScheme.primaryContainer,
                             borderRadius: BorderRadius.circular(26),
                           ),
-                          child: Icon(
-                            page.icon,
-                            size: 40,
-                            color: theme.colorScheme.onPrimaryContainer,
-                          ),
+                          clipBehavior: Clip.antiAlias,
+                          child: page.asset == null
+                              ? Icon(
+                                  page.icon,
+                                  size: 40,
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                )
+                              : Image.asset(
+                                  page.asset!,
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => Icon(
+                                    page.icon,
+                                    size: 40,
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                  ),
+                                ),
                         ),
                         const SizedBox(height: 26),
                         Text(
@@ -166,7 +180,7 @@ class _AppTourScreenState extends State<AppTourScreen> {
                   const SizedBox(height: 18),
                   FilledButton(
                     onPressed: _next,
-                    child: Text(last ? 'Start using FinHealth' : 'Next'),
+                    child: Text(last ? 'Start using FinTrack' : 'Next'),
                   ),
                   const SizedBox(height: 4),
                 ],

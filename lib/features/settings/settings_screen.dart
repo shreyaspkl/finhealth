@@ -176,7 +176,7 @@ class SettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'FinHealth works offline. No account, no sync, no analytics.',
+                              'FinTrack works offline. No account, no sync, no analytics.',
                               style: theme.textTheme.bodySmall,
                             ),
                           ],

@@ -110,19 +110,19 @@ class BackupService {
       throw const BackupException('This file is not valid JSON.');
     }
     if (decoded is! Map) {
-      throw const BackupException('This file is not a FinHealth backup.');
+      throw const BackupException('This file is not a FinTrack backup.');
     }
     final map = Map<String, Object?>.from(decoded);
 
     final app = map['app'];
     if (app != 'finhealth' && app != 'FinHealth') {
-      throw const BackupException('This file is not a FinHealth backup.');
+      throw const BackupException('This file is not a FinTrack backup.');
     }
 
     final version = map['schemaVersion'] as int? ?? 1;
     if (version > schemaVersion) {
       throw BackupException(
-        'This backup was created by a newer version of FinHealth. '
+        'This backup was created by a newer version of FinTrack. '
         'Update the app before restoring it.',
       );
     }
@@ -349,6 +349,6 @@ class BackupService {
 
 String backupFileName(DateTime now) {
   String two(int value) => value.toString().padLeft(2, '0');
-  return 'finhealth-backup-${now.year}${two(now.month)}${two(now.day)}-'
+  return 'fintrack-backup-${now.year}${two(now.month)}${two(now.day)}-'
       '${two(now.hour)}${two(now.minute)}.json';
 }

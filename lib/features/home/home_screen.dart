@@ -67,11 +67,28 @@ class HomeScreen extends ConsumerWidget {
         : owed.net > 0
         ? 'in your favour'
         : 'you owe';
-    final spent = budget?.spent ?? 0;
+    final isFresh =
+        entries.isEmpty && owed.isEmpty && (budget == null || budget.isEmpty);
+    final welcome = isFresh ? 'Welcome to FinTrack' : 'Welcome back';
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('FinHealth'),
+        title: Row(
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.asset(
+                'assets/branding/fintrack-logo.png',
+                height: 26,
+                width: 26,
+                errorBuilder: (_, _, _) =>
+                    const Icon(Icons.show_chart_rounded, size: 26),
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Text('FinTrack'),
+          ],
+        ),
         actions: const [PrivacyButton(), SizedBox(width: 4)],
       ),
       body: SafeArea(
@@ -79,7 +96,14 @@ class HomeScreen extends ConsumerWidget {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 32),
           children: [
-            Text('Overview', style: theme.textTheme.headlineSmall),
+            Text(
+              welcome,
+              style: theme.textTheme.displaySmall?.copyWith(
+                fontSize: 34,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.8,
+              ),
+            ),
             const SizedBox(height: 2),
             Text(
               formatFullDate(DateTime.now()),
@@ -122,30 +146,15 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: _OverviewTile(
-                    label: 'Spent',
-                    value: hidden ? hiddenAmountText : formatInrCompact(spent),
-                    caption: 'this month',
-                    icon: Icons.receipt_long_outlined,
-                    color: theme.colorScheme.onSurface,
-                    onTap: () => _go(ref, AppTab.budget),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: _OverviewTile(
-                    label: 'Holdings',
-                    value: '${entries.length}',
-                    caption: entries.length == 1 ? 'entry' : 'entries',
-                    icon: Icons.account_balance_wallet_outlined,
-                    color: theme.colorScheme.primary,
-                    onTap: () => _go(ref, AppTab.holdings),
-                  ),
-                ),
-              ],
+            _OverviewTile(
+              label: 'Holdings',
+              value: '${entries.length}',
+              caption: entries.length == 1
+                  ? 'entry · tap for the dashboard'
+                  : 'entries · tap for the dashboard',
+              icon: Icons.account_balance_wallet_outlined,
+              color: theme.colorScheme.primary,
+              onTap: () => _go(ref, AppTab.holdings),
             ),
             const SizedBox(height: 22),
             Text('Quick add', style: theme.textTheme.titleSmall),

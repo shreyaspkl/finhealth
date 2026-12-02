@@ -26,6 +26,7 @@ function New-Png([int]$size, [string]$target) {
   $bitmap.Dispose()
 }
 
+# PWA + iOS
 New-Png 512 (Join-Path $icons 'Icon-512.png')
 New-Png 512 (Join-Path $icons 'Icon-maskable-512.png')
 New-Png 192 (Join-Path $icons 'Icon-192.png')
@@ -33,5 +34,16 @@ New-Png 192 (Join-Path $icons 'Icon-maskable-192.png')
 New-Png 180 (Join-Path $icons 'apple-touch-icon.png')
 New-Png 64 (Join-Path $root 'web\favicon.png')
 
+# In-app logo for the install guide and app bars
+New-Png 512 (Join-Path $root 'assets\branding\fintrack-logo.png')
+
+# Android launcher icons (legacy PNG mipmaps already referenced by the manifest)
+$res = Join-Path $root 'android\app\src\main\res'
+New-Png 48 (Join-Path $res 'mipmap-mdpi\ic_launcher.png')
+New-Png 72 (Join-Path $res 'mipmap-hdpi\ic_launcher.png')
+New-Png 96 (Join-Path $res 'mipmap-xhdpi\ic_launcher.png')
+New-Png 144 (Join-Path $res 'mipmap-xxhdpi\ic_launcher.png')
+New-Png 192 (Join-Path $res 'mipmap-xxxhdpi\ic_launcher.png')
+
 $source.Dispose()
-Write-Host 'Generated web icons.' -ForegroundColor Green
+Write-Host 'Generated web, iOS and Android icons.' -ForegroundColor Green

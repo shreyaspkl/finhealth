@@ -1,7 +1,7 @@
 {
-  "name": "FinHealth",
-  "short_name": "FinHealth",
-  "description": "A calm, offline personal net-worth tracker for India.",
+  "name": "FinTrack",
+  "short_name": "FinTrack",
+  "description": "FinTrack — a calm, offline personal net-worth tracker for India.",
   "id": "./",
   "start_url": "./",
   "scope": "./",

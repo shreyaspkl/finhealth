@@ -25,7 +25,7 @@ class StartupFailureApp extends StatelessWidget {
               children: [
                 const SizedBox(height: 24),
                 const Text(
-                  'FinHealth could not open its local database',
+                  'FinTrack could not open its local database',
                   style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 12),
