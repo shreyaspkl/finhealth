@@ -125,7 +125,7 @@ function writeSeed() {
     ],
     settings: {},
   };
-  const file = path.join(OUT, 'budget-seed.json');
+  const file = path.join(require('os').tmpdir(), 'finhealth-budget-seed.json');
   fs.writeFileSync(file, JSON.stringify(seed), 'utf8');
   return file;
 }

@@ -6,7 +6,7 @@ $icons = Join-Path $root 'web\icons'
 New-Item -ItemType Directory -Force -Path $icons | Out-Null
 
 # Render the 1024 master from the SVG source.
-$master = Join-Path $root 'assets\branding\finhealth-icon-1024.png'
+$master = Join-Path $root 'assets\branding\fintrack-icon-1024.png'
 & $chrome --headless=new --disable-gpu --hide-scrollbars `
   --run-all-compositor-stages-before-draw --virtual-time-budget=1500 `
   --force-device-scale-factor=1 --window-size=1024,1024 `
