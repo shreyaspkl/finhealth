@@ -91,6 +91,20 @@ class SettingsScreen extends ConsumerWidget {
                     subtitle: 'Import a backup file and replace current data',
                     onTap: () => _restoreBackup(context, ref),
                   ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Padding(
+                      padding: const EdgeInsets.only(left: 56, bottom: 4),
+                      child: TextButton.icon(
+                        onPressed: () => _restoreFromText(context, ref),
+                        icon: const Icon(Icons.content_paste_rounded, size: 18),
+                        label: const Text('Paste backup text'),
+                        style: TextButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ),
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     'Backup files are not encrypted. Keep them somewhere safe.',
@@ -199,95 +213,161 @@ class SettingsScreen extends ConsumerWidget {
 
   Future<void> _restoreBackup(BuildContext context, WidgetRef ref) async {
     final messenger = ScaffoldMessenger.of(context);
-    final service = ref.read(backupServiceProvider);
-
     try {
       final bytes = await ref.read(backupFilesProvider).pick();
       if (bytes == null) {
         messenger.showSnackBar(
           const SnackBar(
             content: Text(
-              'No file selected. If the picker closed on its own, try again.',
+              'No file selected. If the picker closed on its own, try again '
+              'or use "Paste backup text".',
             ),
           ),
         );
         return;
       }
-      final data = service.parse(utf8.decode(bytes));
-
       if (!context.mounted) return;
-      final exported = data.exportedAt == null
-          ? 'an unknown date'
-          : formatFullDate(data.exportedAt!);
-      final owedSummary = data.owedCount == 0
-          ? ''
-          : ', ${data.owedCount} owed record'
-                '${data.owedCount == 1 ? '' : 's'}';
-      final budgetSummary = data.budgetItemCount == 0
-          ? ''
-          : ' and ${data.budgetItemCount} budget row'
-                '${data.budgetItemCount == 1 ? '' : 's'}';
-      final confirmed = await showDialog<bool>(
-        context: context,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Restore this backup?'),
-          content: Text(
-            '${data.entryCount} holdings and ${data.snapshotCount} snapshots'
-            '$owedSummary$budgetSummary, exported $exported.\n\n'
-            'This replaces all current data on this device. Backup files are '
-            'not encrypted; keep them somewhere safe.',
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-              onPressed: () => Navigator.of(dialogContext).pop(true),
-              child: const Text('Restore'),
-            ),
-          ],
-        ),
-      );
-      if (confirmed != true) return;
-
-      await service.restore(data);
-      ref.invalidate(entriesProvider);
-      ref.invalidate(snapshotsProvider);
-      ref.invalidate(ratesProvider);
-      ref.invalidate(appSettingsProvider);
-      ref.invalidate(owedProvider);
-      ref.invalidate(budgetProvider);
-      ref.invalidate(currentMonthBudgetProvider);
-      final restoredParts = <String>[
-        '${data.entryCount} holdings',
-        '${data.snapshotCount} snapshots',
-        if (data.owedCount > 0) '${data.owedCount} owed records',
-        if (data.budgetItemCount > 0) '${data.budgetItemCount} budget rows',
-      ];
-      messenger.showSnackBar(
-        SnackBar(content: Text('Restored ${restoredParts.join(', ')}.')),
-      );
+      await _applyBackup(context, ref, utf8.decode(bytes), messenger);
     } on BackupFileReadException catch (error) {
-      messenger.showSnackBar(SnackBar(content: Text(error.message)));
-    } on FormatException {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('That file is not a text backup. Choose a JSON file.'),
+        SnackBar(
+          content: Text(
+            '${error.message} You can also use "Paste backup text" below.',
+          ),
         ),
       );
+    } on FormatException {
+      _showRestoreFailure(messenger, 'That file is not a text backup.');
     } on BackupException catch (error) {
       messenger.showSnackBar(SnackBar(content: Text(error.message)));
     } catch (_) {
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not restore this backup. Your data is unchanged.',
-          ),
-        ),
-      );
+      _showRestoreFailure(messenger, 'Could not restore this backup.');
     }
+  }
+
+  /// Lets the user paste the JSON directly. Works even when the OS file picker
+  /// hands the app a file it cannot read (iCloud placeholders, some providers).
+  Future<void> _restoreFromText(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final controller = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Paste backup text'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Open the backup .json file in any viewer, copy everything, and '
+              'paste it here.',
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              minLines: 5,
+              maxLines: 9,
+              autocorrect: false,
+              enableSuggestions: false,
+              decoration: const InputDecoration(
+                hintText: '{"app":"finhealth", ...}',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(controller.text),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (text == null || text.trim().isEmpty) return;
+    if (!context.mounted) return;
+    try {
+      await _applyBackup(context, ref, text, messenger);
+    } on FormatException {
+      _showRestoreFailure(messenger, 'That text is not a backup.');
+    } on BackupException catch (error) {
+      messenger.showSnackBar(SnackBar(content: Text(error.message)));
+    } catch (_) {
+      _showRestoreFailure(messenger, 'Could not restore this backup.');
+    }
+  }
+
+  void _showRestoreFailure(ScaffoldMessengerState messenger, String message) {
+    messenger.showSnackBar(
+      SnackBar(content: Text('$message Your data is unchanged.')),
+    );
+  }
+
+  Future<void> _applyBackup(
+    BuildContext context,
+    WidgetRef ref,
+    String text,
+    ScaffoldMessengerState messenger,
+  ) async {
+    final service = ref.read(backupServiceProvider);
+    final data = service.parse(text);
+
+    if (!context.mounted) return;
+    final exported = data.exportedAt == null
+        ? 'an unknown date'
+        : formatFullDate(data.exportedAt!);
+    final owedSummary = data.owedCount == 0
+        ? ''
+        : ', ${data.owedCount} owed record'
+              '${data.owedCount == 1 ? '' : 's'}';
+    final budgetSummary = data.budgetItemCount == 0
+        ? ''
+        : ' and ${data.budgetItemCount} budget row'
+              '${data.budgetItemCount == 1 ? '' : 's'}';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Restore this backup?'),
+        content: Text(
+          '${data.entryCount} holdings and ${data.snapshotCount} snapshots'
+          '$owedSummary$budgetSummary, exported $exported.\n\n'
+          'This replaces all current data on this device. Backup files are '
+          'not encrypted; keep them somewhere safe.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Restore'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+
+    await service.restore(data);
+    ref.invalidate(entriesProvider);
+    ref.invalidate(snapshotsProvider);
+    ref.invalidate(ratesProvider);
+    ref.invalidate(appSettingsProvider);
+    ref.invalidate(owedProvider);
+    ref.invalidate(budgetProvider);
+    ref.invalidate(currentMonthBudgetProvider);
+    final restoredParts = <String>[
+      '${data.entryCount} holdings',
+      '${data.snapshotCount} snapshots',
+      if (data.owedCount > 0) '${data.owedCount} owed records',
+      if (data.budgetItemCount > 0) '${data.budgetItemCount} budget rows',
+    ];
+    messenger.showSnackBar(
+      SnackBar(content: Text('Restored ${restoredParts.join(', ')}.')),
+    );
   }
 
   Future<void> _deleteAllData(BuildContext context, WidgetRef ref) async {

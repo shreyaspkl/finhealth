@@ -443,3 +443,26 @@ Running log of choices and trade-offs for the FinHealth MVP.
   round-trip incl. v4), Android emulator install over 1.7.0. Screenshots
   `home-overview.png`, `owed-list.png`, `budget-data.png`, `android-1.7.1-*.png`.
 
+
+## Import: readable bytes and a paste fallback (1.7.2)
+
+- **Root cause found with the user's actual backup (6.7 KB, schema 4):** the JSON
+  was valid and imported in WebKit, so the failure was the OS/file-picker path
+  returning a file whose bytes the app could not read — not the backup itself.
+- **Web/PWA:** import no longer uses `file_picker` at all. It creates a plain
+  `<input type="file">` and reads the selected File with `FileReader`
+  (`readAsArrayBuffer`), i.e. the normal browser upload path, with a cancel
+  event and a focus-based cancel fallback. This is the path that was unreliable
+  inside the installed iOS web app.
+- **Android/iOS native:** byte reads retry for ~3 s (iCloud downloads, provider
+  caches), then fall back to the cached path; failures now say what to do.
+- **Paste backup text:** Settings → Data → "Paste backup text" accepts the JSON
+  text directly and runs the same confirm/restore flow, so a hostile picker can
+  never block a restore.
+- **Verified:** the attached `finhealth-backup-20261202-1246.json` imports on
+  WebKit (dialog + "Restored 6 holdings, 3 snapshots, 6 owed records and 1
+  budget row") and on the Android emulator through the system picker
+  (`android-1.7.2-restored.png`). The paste path was exercised in WebKit too.
+- **Also verified:** settings file accidentally truncated by a generation script
+  during development; restored from git and re-applied, so the tree is intact.
+
